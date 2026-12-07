@@ -13,3 +13,5 @@ input,textarea{ -webkit-user-modify:read-write-plaintext-only; caret-color:#eef2
 ::selection{background:#aebdce;color:#111820}
 
 .top-actions{display:flex;align-items:center;gap:9px}.net-status{font-size:10px;padding:6px 9px;border:1px solid #58616d;border-radius:20px;color:#d8dee7}.net-status[data-state="online"]{color:#a8e8bd;border-color:#4a8d63}.net-status[data-state="offline"]{color:#ffaaa5;border-color:#a75d59}.model-tools{padding:12px;background:#20242b;border:1px solid #ffffff22;border-radius:12px}.model-tools button{width:100%;margin-bottom:8px}.free-filter{display:flex;align-items:center;gap:9px}.free-filter input{width:auto;margin:0}.model-tools .hint{display:block;margin-top:5px}
+
+.model-tools select#modelPicker{display:block;width:100%;min-height:170px;max-height:250px;padding:8px;background:#171b21;color:#edf0f4;border:1px solid #59616c;border-radius:10px;font-size:13px}.model-tools select#modelPicker option{padding:8px;white-space:normal}.model-tools label{margin:9px 0}.model-tools input[type=search]{margin-top:6px}
