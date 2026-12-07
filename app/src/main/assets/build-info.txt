@@ -1,5 +1,5 @@
 GI NOVEL STORY GENERATOR
-Complete usability update v2.1.0
+Complete usability update v2.1.1
 Android WebView long-press text selection, copy, paste enabled
 Provider model auto-load, model picker and free-tag filter
 Live internet ONLINE / OFFLINE monitor with periodic refresh
@@ -11,5 +11,8 @@ Android Keystore AES-GCM API key protection
 Android Storage Access Framework backup and exports
 Redmi 9A / Android 10 compatibility target
 
-Version: 2.1.0
+Version: 2.1.1
 Build status: pending CI validation
+
+Bookshelf navigation now switches to the project detail screen; project resume action clarified.
+Android WebView model selector replaced with searchable native select list and client-side free-tag filter.
