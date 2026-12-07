@@ -38,6 +38,13 @@
 <section id="settings" class="screen">
   <small class="eyebrow">DEVICE & DATA</small><h2>Settings</h2>
   <div class="setting"><div><b>Local Storage</b><p>Project များကို ဒီဖုန်းထဲတွင်သာ သိမ်းထားသည်။</p></div><span class="pill">ON DEVICE</span></div>
+  <div class="memory-panel">
+    <div class="memory-heading"><span class="memory-orb">✧</span><div><b>AI Memory & Continuity</b><p>အရင်ရေးခဲ့တာတွေကို မှတ်ထားပြီး နောက်မှ ဆက်ရေးနိုင်ရန်</p></div></div>
+    <label class="toggle-row"><span><b>Project Memory</b><small>ဇာတ်လမ်းအကျဉ်း၊ ဇာတ်ကောင်၊ အရေးကြီးအချက်များ</small></span><input type="checkbox" id="memoryEnabled" checked></label>
+    <label class="toggle-row"><span><b>Resume Checkpoint</b><small>နောက်ဆုံးအခန်းနဲ့ ဆက်ရေးရမယ့်အဆင့်</small></span><input type="checkbox" id="checkpointEnabled" checked></label>
+    <label class="toggle-row"><span><b>Continuity Notes</b><small>ဇာတ်လမ်း Canon နဲ့ မပြောင်းလဲရမည့်အချက်များ</small></span><input type="checkbox" id="continuityEnabled" checked></label>
+    <div class="memory-foot">Local Memory · ဖုန်းထဲမှာသာ သိမ်းဆည်းသည် · Backup ထဲတွင် ပါဝင်သည်</div>
+  </div>
   <button class="setting action" id="exportBtn"><span><b>Backup ထုတ်ယူရန်</b><p>JSON ဖိုင်အဖြစ် သိမ်းဆည်းပါ</p></span>⇧</button>
   <button class="setting action" id="importBtn"><span><b>Backup ပြန်သွင်းရန်</b><p>ရှိပြီးသား Project များနှင့် ပေါင်းစည်းမည်</p></span>⇩</button>
   <div class="note"><b>Phase 1</b><p>Silver UI၊ Project Library၊ Local Database နဲ့ Backup/Restore အခြေခံကို တည်ဆောက်ထားပါတယ်။ AI Provider နဲ့ အလိုအလျောက်စာအုပ်ရေးသားမှုကို Phase 2 မှာ ချိတ်ဆက်ပါမယ်။</p></div>
