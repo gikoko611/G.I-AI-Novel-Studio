@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),DB="gi-novel-local-v2",KEY="giNovelAISet
 let db,activeId=null,runToken=0;
 const defaults={provider:"openai",baseUrl:"https://api.groq.com/openai/v1",model:"openai/gpt-oss-120b",apiKey:""};
 const settings=()=>({...defaults,...JSON.parse(localStorage.getItem(KEY)||"{}")});
-const saveSettings=()=>{const s={provider:$("provider").value,baseUrl:$("baseUrl").value.trim(),model:$("model").value.trim(),apiKey:$("apiKey").value.trim()};localStorage.setItem(KEY,JSON.stringify(s));$("providerStatus").textContent=s.apiKey?"READY":"LOCAL";toast("AI Settings သိမ်းပြီးပါပြီ")};
+const saveSettings=()=>{const s={provider:$("provider").value,baseUrl:$("baseUrl").value.trim(),model:$("model").value.trim(),fallbackModels:$("fallbackModels").value.trim(),apiKey:$("apiKey").value.trim()};localStorage.setItem(KEY,JSON.stringify(s));$("providerStatus").textContent=s.apiKey?"READY":"LOCAL";toast("AI Settings သိမ်းပြီးပါပြီ")};
 const memSettings=()=>JSON.parse(localStorage.getItem("giNovelMem")||'{"memory":true,"checkpoint":true}');
 const toast=s=>{$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2600)};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -19,13 +19,104 @@ async function openProject(id){let p=(await all()).find(x=>x.id===id);if(!p)retu
 $("outlineBtn").onclick=()=>makeOutline(p);$("autoBtn").onclick=()=>autoWrite(p);$("bibleBtn").onclick=()=>editBible(p);$("editBtn").onclick=()=>editor(p);$("exportBook").onclick=()=>exportBook(p);$("deleteProject").onclick=async()=>{if(confirm("Project ဖျက်မလား?")){await del(id);page("library")}};renderOutline(p);renderMemory(p)}
 function renderOutline(p){$("outlineView").innerHTML=p.outline?.length?'<h3>Story Outline</h3>'+p.outline.map((x,i)=>'<div class="outline-item"><b>Chapter '+(i+1)+': '+esc(x.title||"")+'</b><p>'+esc(x.summary||x)+'</p></div>').join(""):'<p class="hint">Outline မရှိသေးပါ။</p>'}
 function renderMemory(p){$("memoryView").innerHTML='<div class="memory-panel"><h3>✧ AI Memory / Resume</h3><p>'+esc(p.memory?.summary||"Memory ကို chapter ရေးပြီးနောက် အလိုအလျောက်ဖန်တီးမည်။")+'</p><p>ပြီးဆုံးသောအခန်း: '+(p.memory?.lastChapter||0)+' · နောက်တစ်ဆင့်: '+esc(p.memory?.nextStep||"")+'</p></div>'}
-async function callAI(prompt){let s=settings();if(!s.apiKey)throw Error("Settings ထဲမှာ AI API Key ထည့်ပါ");if(s.provider==="gemini"){let m=s.model||"gemini-2.5-flash",u="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(m)+":generateContent?key="+encodeURIComponent(s.apiKey);let r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.8}})});let d=await r.json();if(!r.ok)throw Error(d.error?.message||"Gemini request failed");return d.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||""}let base=(s.baseUrl||"").replace(/\/$/,"");if(!base.startsWith("https://"))throw Error("Base URL သည် HTTPS ဖြစ်ရပါမည်");let r=await fetch(base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.apiKey},body:JSON.stringify({model:s.model,messages:[{role:"system",content:"You are a professional Burmese novelist, story architect and continuity editor. Write original vivid natural prose. Follow canon and avoid contradictions."},{role:"user",content:prompt}],temperature:.85})});let d=await r.json();if(!r.ok)throw Error(d.error?.message||"AI provider error "+r.status);return d.choices?.[0]?.message?.content||""}
+async function callAI(prompt){
+ let s=settings(),models=[s.model,...String(s.fallbackModels||"").split(/[\\n,;]+/).map(x=>x.trim()).filter(Boolean)].filter((x,i,a)=>x&&a.indexOf(x)===i);
+ if(!s.apiKey)throw Error("Settings ထဲမှာ AI API Key ထည့်ပါ");
+ let start=models.indexOf(localStorage.getItem("giNovelActiveModel"));if(start<0)start=0;
+ let lastError;
+ for(let step=0;step<models.length;step++){
+  let model=models[(start+step)%models.length];
+  try{
+   let answer="";
+   if(s.provider==="gemini"){
+    let u="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(s.apiKey);
+    let r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.8}})});
+    let d=await r.json();if(!r.ok){let e=Error(d.error?.message||"Gemini request failed");e.status=r.status;throw e}
+    answer=d.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"";
+   }else{
+    let base=(s.baseUrl||"").replace(/\\/$/,"");if(!base.startsWith("https://"))throw Error("Base URL သည် HTTPS ဖြစ်ရပါမည်");
+    let r=await fetch(base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.apiKey},body:JSON.stringify({model,messages:[{role:"system",content:"You are a professional Burmese novelist and continuity editor. Follow the supplied locked canon, timeline, character facts and style exactly. Never retcon established events."},{role:"user",content:prompt}],temperature:.72})});
+    let d=await r.json();if(!r.ok){let e=Error(d.error?.message||"AI provider error "+r.status);e.status=r.status;throw e}
+    answer=d.choices?.[0]?.message?.content||"";
+   }
+   if(!answer.trim())throw Error("AI response is empty");
+   localStorage.setItem("giNovelActiveModel",model);
+   if(model!==s.model)toast("Model အလိုအလျောက်ပြောင်းပြီး ဆက်ရေးနေသည်: "+model);
+   return answer;
+  }catch(e){
+   lastError=e;
+   let msg=String(e.message||"").toLowerCase();
+   let exhausted=[402,403,408,409,413,429,500,502,503,504,529].includes(e.status)||/quota|rate.?limit|token limit|context length|capacity|overload|credits|billing|resource exhausted|temporarily unavailable/.test(msg);
+   if(!exhausted||step===models.length-1)throw e;
+   let next=models[(start+step+1)%models.length];
+   toast("Model limit ရောက်နေသည်။ နောက် Model သို့ အလိုအလျောက်ပြောင်းနေသည်: "+next);
+  }
+ }
+ throw lastError||Error("Configured models များ အသုံးမပြုနိုင်ပါ");
+}
+function lockCanon(p){
+ if(!p.memory)p.memory={};
+ if(!p.memory.canonLock)p.memory.canonLock={title:p.title,idea:p.idea,genre:p.genre,style:p.style,bible:JSON.parse(JSON.stringify(p.bible||{})),lockedAt:Date.now()};
+ return p.memory.canonLock;
+}
+function continuityPackage(p){
+ let canon=lockCanon(p),m=p.memory||{},summaries=(p.chapters||[]).map(c=>"Chapter "+c.no+" — "+c.title+": "+(c.summary||"")).filter(x=>!x.endsWith(": "));
+ let recent=(p.chapters||[]).slice(-2).map(c=>"Chapter "+c.no+" ending/context:\\n"+String(c.content||"").slice(-3200)).join("\\n\\n");
+ return {canon,summary:m.summary||"",chapterSummaries:summaries.join("\\n").slice(-14000),timeline:m.timeline||[],continuity:m.continuity||[],recent};
+}
+async function refreshStoryMemory(p,chapter){
+ let m=p.memory||(p.memory={}),pkg=continuityPackage(p);
+ try{
+  let raw=await callAI("Update the persistent Burmese novel continuity memory. Return JSON only with keys summary (under 1000 Burmese words), timeline (array of concise chronological events), continuity (array of immutable facts, character states, relationships, unresolved threads and promises). Do not invent facts. Keep prior facts unless this chapter explicitly changes them.\\nLOCKED CANON: "+JSON.stringify(pkg.canon)+"\\nPREVIOUS MEMORY: "+JSON.stringify({summary:m.summary,timeline:m.timeline,continuity:m.continuity})+"\\nNEW CHAPTER: "+chapter.content.slice(0,14000));
+  let clean=raw.replace(/^\\s*```(?:json)?/i,"").replace(/```\\s*$/,"").trim(),data=JSON.parse(clean);
+  if(data.summary)m.summary=data.summary;
+  if(Array.isArray(data.timeline))m.timeline=data.timeline.slice(-160);
+  if(Array.isArray(data.continuity))m.continuity=data.continuity.slice(-200);
+ }catch(e){
+  chapter.summary=chapter.summary||("အခန်း "+chapter.no+" အကျဉ်း: "+chapter.content.slice(0,500).replace(/\\s+/g," ")+" … နောက်ဆုံးအခြေအနေ: "+chapter.content.slice(-500).replace(/\\s+/g," "));
+  m.continuity=m.continuity||[];
+  m.memoryWarning="AI memory update မအောင်မြင်သော်လည်း Chapter checkpoint ကို သိမ်းထားပြီးဖြစ်သည်။ "+e.message;
+ }
+ m.lastChapter=chapter.no;m.nextStep=chapter.no<p.targetChapters?"အခန်း "+(chapter.no+1)+" ဆက်ရေးရန်":"ဇာတ်လမ်းအဆုံးသတ် စစ်ဆေးရန်";
+ m.updatedAt=Date.now();return m;
+}
+async function makeOutline
 async function makeOutline(p){try{$("projectStatus").textContent="Outline ရေးနေသည်…";let raw=await callAI("Create a complete "+p.targetChapters+" chapter novel outline as valid JSON array only. Each item: title, summary, key_events, cliffhanger. Burmese language. Title: "+p.title+"\nPremise: "+p.idea+"\nGenre: "+p.genre+"\nStyle: "+p.style);let clean=raw.replace(/^```json?/i,"").replace(/```$/,"").trim();let arr=JSON.parse(clean);if(!Array.isArray(arr))throw Error("Outline JSON array မဟုတ်ပါ");p.outline=arr.slice(0,p.targetChapters);p.status="Outline Ready";p.updatedAt=Date.now();await put(p);renderOutline(p);$("projectStatus").textContent="Outline သိမ်းပြီးပါပြီ";toast("Outline ဖန်တီးပြီးပါပြီ")}catch(e){$("projectStatus").textContent=e.message;toast(e.message)}}
-async function autoWrite(p){if(!p.outline?.length){await makeOutline(p);p=(await all()).find(x=>x.id===p.id);if(!p?.outline?.length)return}let token=++runToken;let s=memSettings();$("projectStatus").textContent="Auto Writing စတင်နေသည်…";p.status="Writing";await put(p);for(let n=(p.chapters||[]).length+1;n<=p.targetChapters;n++){if(token!==runToken)break;let prior=(p.chapters||[]).slice(-2).map(c=>c.content).join("\n\n");let brief=p.outline[n-1]||{};let prompt="Write chapter "+n+" of "+p.targetChapters+" in Burmese. Novel: "+p.title+"\nPremise: "+p.idea+"\nGenre: "+p.genre+"\nStyle: "+p.style+"\nChapter outline: "+JSON.stringify(brief)+"\nSTORY MEMORY: "+(p.memory?.summary||"") +"\nCANON: "+JSON.stringify(p.bible)+"\nCONTINUITY: "+JSON.stringify(p.memory?.continuity||[])+"\nPrevious chapter ending/context: "+prior.slice(-7000)+"\nWrite a full detailed scene-driven chapter, no summary or AI commentary.";try{let content=await callAI(prompt);p.chapters.push({no:n,title:brief.title||"အခန်း "+n,content,createdAt:Date.now()});p.memory=p.memory||{};p.memory.lastChapter=n;p.memory.nextStep=n<p.targetChapters?"အခန်း "+(n+1)+" ဆက်ရေးရန်":"စာအုပ်ပြီးစီးမှု စစ်ဆေးရန်";if(s.memory){let summary=await callAI("Summarize novel canon and story progress in Burmese in under 1200 words. Preserve character facts, relationships, timeline, unresolved mysteries and exact next scene. Previous memory: "+(p.memory.summary||"") +"\nNew chapter: "+content.slice(0,10000));p.memory.summary=summary}p.updatedAt=Date.now();p.status=n===p.targetChapters?"Completed":"Paused / Checkpoint "+n;await put(p);$("projectStatus").textContent="အခန်း "+n+" / "+p.targetChapters+" သိမ်းပြီးပါပြီ — checkpoint saved";renderMemory(p);toast("အခန်း "+n+" သိမ်းပြီးပါပြီ")}catch(e){p.status="Paused: "+e.message;await put(p);$("projectStatus").textContent="ရပ်ထားသည်: "+e.message;toast("Generation ရပ်သွားသည်။ နောက်မှ ပြန်စနိုင်သည်။");break}}await render();if(token===runToken&&p.status==="Completed")toast("စာအုပ်ရေးသားပြီးပါပြီ")}
+async function autoWrite(p){
+ if(!p.outline?.length){await makeOutline(p);p=(await all()).find(x=>x.id===p.id);if(!p?.outline?.length)return}
+ let token=++runToken,ms=memSettings();lockCanon(p);p.status="Writing";await put(p);
+ for(let n=(p.chapters||[]).length+1;n<=p.targetChapters;n++){
+  if(token!==runToken)break;
+  let pkg=continuityPackage(p),brief=p.outline[n-1]||{};
+  let prompt="Continue the SAME existing Burmese novel. Write chapter "+n+" of "+p.targetChapters+". Do not restart, retell, contradict, rename, resurrect, or alter established characters/events. Match the existing prose voice, pacing, point of view and language.\\nLOCKED CANON (never change): "+JSON.stringify(pkg.canon)+"\\nPERSISTENT STORY SUMMARY: "+pkg.summary+"\\nALL PRIOR CHAPTER SUMMARIES: "+pkg.chapterSummaries+"\\nTIMELINE: "+JSON.stringify(pkg.timeline)+"\\nCONTINUITY FACTS / OPEN THREADS: "+JSON.stringify(pkg.continuity)+"\\nCURRENT CHAPTER OUTLINE: "+JSON.stringify(brief)+"\\nPREVIOUS CHAPTERS' LAST SCENES: "+pkg.recent+"\\nWrite a full detailed chapter that begins exactly after the last saved scene. Do not add an introduction or summary.";
+  try{
+   $("projectStatus").textContent="အခန်း "+n+" ရေးသားနေသည်…";
+   let content=await callAI(prompt);
+   let chapter={no:n,title:brief.title||"အခန်း "+n,content,createdAt:Date.now(),summary:""};
+   p.chapters.push(chapter);
+   p.memory=p.memory||{};p.memory.lastChapter=n;p.memory.nextStep="Memory update pending";
+   p.status="Checkpoint "+n+" saved";p.updatedAt=Date.now();
+   // Save the complete chapter before any optional memory request.
+   await put(p);
+   $("projectStatus").textContent="အခန်း "+n+" သိမ်းပြီးပြီ · Memory ကို background မှာ update လုပ်နေသည်…";
+   if(ms.memory)await refreshStoryMemory(p,chapter);
+   else {p.memory.lastChapter=n;p.memory.nextStep=n<p.targetChapters?"အခန်း "+(n+1)+" ဆက်ရေးရန်":"စာအုပ်ပြီးစီးမှု စစ်ဆေးရန်"}
+   if(ms.checkpoint!==false){p.updatedAt=Date.now();p.status=n===p.targetChapters?"Completed":"Checkpoint "+n+" saved";await put(p)}
+   $("projectStatus").textContent="အခန်း "+n+" / "+p.targetChapters+" · Continuity memory သိမ်းပြီး";
+   renderMemory(p);
+  }catch(e){
+   p.status="Paused: "+e.message;p.updatedAt=Date.now();await put(p);
+   $("projectStatus").textContent="ရပ်ထားသည်: "+e.message;
+   toast("ရေးသားမှု ရပ်သွားသည်။ သိမ်းပြီးသားအခန်းများ မပျောက်ပါ။");break;
+  }
+ }
+ await render();if(token===runToken&&p.status==="Completed")toast("စာအုပ်ရေးသားပြီးပါပြီ");
+}
+function editor
 function editor(p){$("editorContent").innerHTML='<h2>Chapter Editor</h2><p class="hint">အခန်းတစ်ခန်းကို ရွေးပြီး ပြင်ဆင်ပါ။ Auto-save နှိပ်ပါ။</p><select id="chapterSelect">'+(p.chapters||[]).map((c,i)=>'<option value="'+i+'">Chapter '+c.no+' — '+esc(c.title)+'</option>').join("")+'</select><input id="chapterTitle" placeholder="Chapter title"><textarea id="chapterText" rows="18"></textarea><div class="action-grid"><button class="primary" id="saveChapter">Save</button><button class="secondary" id="rewriteChapter">AI Polish</button></div>';$("editorBack").onclick=()=>page("detail");function load(){let c=p.chapters[+$("chapterSelect").value];if(c){$("chapterTitle").value=c.title;$("chapterText").value=c.content}}$("chapterSelect").onchange=load;$("saveChapter").onclick=async()=>{let c=p.chapters[+$("chapterSelect").value];if(c){c.title=$("chapterTitle").value;c.content=$("chapterText").value;p.updatedAt=Date.now();await put(p);toast("Chapter သိမ်းပြီးပါပြီ")}};$("rewriteChapter").onclick=async()=>{try{$("chapterText").value=await callAI("Polish and improve this Burmese novel chapter. Preserve all plot facts. Output only revised prose:\n"+$("chapterText").value)}catch(e){toast(e.message)}};load();page("editor")}
 function editBible(p){let b=p.bible||{characters:[],places:[],facts:[]};let val=JSON.stringify(b,null,2);let x=prompt("Story Bible JSON (characters, places, facts)",val);if(x===null)return;try{p.bible=JSON.parse(x);put(p).then(()=>toast("Story Bible သိမ်းပြီးပါပြီ"))}catch(e){toast("JSON format မမှန်ပါ")}}
 function exportBook(p){let text=p.title+"\n\n"+p.idea+"\n\n"+(p.chapters||[]).map(c=>c.title+"\n\n"+c.content).join("\n\n");let blob=new Blob([text],{type:"text/markdown;charset=utf-8"}),a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=p.title.replace(/[^\p{L}\p{N}-]+/gu,"_")+".md";a.click();URL.revokeObjectURL(u)}
-function loadSettings(){let s=settings();$("provider").value=s.provider;$("baseUrl").value=s.baseUrl;$("model").value=s.model;$("apiKey").value=s.apiKey;let m=memSettings();$("memoryEnabled").checked=m.memory;$("checkpointEnabled").checked=m.checkpoint}
+function loadSettings(){let s=settings();$("provider").value=s.provider;$("baseUrl").value=s.baseUrl;$("model").value=s.model;$("fallbackModels").value=s.fallbackModels||"";$("apiKey").value=s.apiKey;let m=memSettings();$("memoryEnabled").checked=m.memory;$("checkpointEnabled").checked=m.checkpoint}
 async function backup(){let data={app:"GI NOVEL STORY GENERATOR",version:2,createdAt:new Date().toISOString(),projects:await all(),settings:settings(),memorySettings:memSettings()};let a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=u;a.download="GI-Novel-Backup.json";a.click();URL.revokeObjectURL(u)}
 async function restore(file){try{let d=JSON.parse(await file.text());if(!Array.isArray(d.projects))throw Error();for(let p of d.projects)if(p.id&&p.title)await put(p);if(d.settings)localStorage.setItem(KEY,JSON.stringify(d.settings));if(d.memorySettings)localStorage.setItem("giNovelMem",JSON.stringify(d.memorySettings));await render();toast("Backup Restore ပြီးပါပြီ")}catch(e){toast("Backup ဖိုင် မမှန်ကန်ပါ")}}
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>page(b.dataset.page));$("newBtn").onclick=$("libraryNew").onclick=()=>page("create");$("createBtn").onclick=create;$("search").oninput=render;$("backupBtn").onclick=$("exportBtn").onclick=backup;$("importBtn").onclick=()=>{let f=document.createElement("input");f.type="file";f.accept=".json";f.onchange=()=>f.files[0]&&restore(f.files[0]);f.click()};$("saveSettings").onclick=saveSettings;$("testProvider").onclick=async()=>{saveSettings();try{let t=await callAI("Reply exactly OK");toast("AI Connected: "+t.slice(0,30))}catch(e){toast(e.message)}};$("memoryEnabled").onchange=$("checkpointEnabled").onchange=()=>localStorage.setItem("giNovelMem",JSON.stringify({memory:$("memoryEnabled").checked,checkpoint:$("checkpointEnabled").checked}));$("editorBack").onclick=()=>page("detail");
