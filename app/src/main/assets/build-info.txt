@@ -1,4 +1,9 @@
 GI NOVEL STORY GENERATOR
-Integrated v2 build trigger
-Commit: cb7952c43df02cce4d4fb54e8a8a95262c6c4947
-Myanmar font: Noto Sans Myanmar (bundled offline, SIL OFL 1.1)
+Complete usability update v1.1.0
+Noto Sans Myanmar bundled offline (SIL OFL 1.1)
+Auto-save + interruption recovery + pause/resume
+AI continuity checker + reading mode
+TXT / Markdown / HTML / PDF print / EPUB / DOCX export
+Android Keystore AES-GCM API key protection
+Android Storage Access Framework backup and exports
+Redmi 9A / Android 10 compatibility target
