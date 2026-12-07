@@ -3,3 +3,4 @@
 
 /* Bundled Noto Sans Myanmar: works offline in Android WebView. */
 @font-face{font-family:"Noto Sans Myanmar";src:url("fonts/NotoSansMyanmar.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}
+\n.continuity-report{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#171b21;border:1px solid #fff3;border-radius:12px;color:#e0e6ed;font:13px/1.8 "Noto Sans Myanmar",sans-serif;max-height:420px;overflow:auto}.detail-card button{min-height:42px}
