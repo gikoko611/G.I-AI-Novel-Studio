@@ -136,10 +136,10 @@ async function loadModels(){
  finally{btn.disabled=false;btn.textContent="Model စာရင်း Auto Load"}
 }
 async function refreshNetwork(){
- const el=$("networkStatus");if(!el)return;el.textContent="စစ်ဆေးနေသည်…";el.dataset.state="checking";
- if(!navigator.onLine){el.textContent="OFFLINE";el.dataset.state="offline";return}
- let timer;try{const controller=new AbortController();timer=setTimeout(()=>controller.abort(),6500);await fetch("https://www.google.com/generate_204",{mode:"no-cors",cache:"no-store",signal:controller.signal});el.textContent="ONLINE";el.dataset.state="online"}
- catch(e){el.textContent="NO INTERNET";el.dataset.state="offline"}finally{clearTimeout(timer)}
+ const el=$("networkStatus"),home=$("networkStatusHome");if(!el)return;el.textContent="စစ်ဆေးနေသည်…";el.dataset.state="checking";if(home)home.textContent="…";
+ if(!navigator.onLine){el.textContent="OFFLINE";el.dataset.state="offline";if(home)home.textContent="OFFLINE";return}
+ let timer;try{const controller=new AbortController();timer=setTimeout(()=>controller.abort(),6500);await fetch("https://www.google.com/generate_204",{mode:"no-cors",cache:"no-store",signal:controller.signal});el.textContent="ONLINE";el.dataset.state="online";if(home)home.textContent="ONLINE"}
+ catch(e){el.textContent="NO INTERNET";el.dataset.state="offline";if(home)home.textContent="OFFLINE"}finally{clearTimeout(timer)}
 }
 
 async function backup(){let cfg=settings();let data={app:"GI NOVEL STORY GENERATOR",version:3,createdAt:new Date().toISOString(),projects:await all(),settings:{...cfg,apiKey:"",apiKeyEncrypted:""},memorySettings:memSettings(),securityNote:"API key intentionally excluded from backup. Re-enter it after restore."};let json=JSON.stringify(data,null,2);if(window.GINative&&window.GINative.exportBackup){window.GINative.exportBackup(json);return}let a=document.createElement("a"),u=URL.createObjectURL(new Blob([json],{type:"application/json"}));a.href=u;a.download="GI-Novel-Backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
