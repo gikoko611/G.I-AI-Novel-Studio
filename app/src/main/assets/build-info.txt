@@ -1,5 +1,5 @@
 GI NOVEL STORY GENERATOR
-Complete usability update v1.1.0
+Complete usability update v2.0.0
 Noto Sans Myanmar bundled offline (SIL OFL 1.1)
 Auto-save + interruption recovery + pause/resume
 AI continuity checker + reading mode
