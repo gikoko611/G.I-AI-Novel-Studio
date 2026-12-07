@@ -13,12 +13,21 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import java.security.KeyStore;
 
 public class MainActivity extends Activity {
     private static final int CREATE_BACKUP = 4101;
     private static final int OPEN_BACKUP = 4102;
     private WebView webView;
     private String pendingBackup = "";
+    private static final String KEY_ALIAS = "GI_NOVEL_API_KEY_V1";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -56,7 +65,42 @@ public class MainActivity extends Activity {
                 startActivityForResult(intent, OPEN_BACKUP);
             });
         }
-        @JavascriptInterface public String appVersion() { return "1.0.0"; }
+        @JavascriptInterface public String encryptSecret(String plain) {
+            try {
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey());
+                byte[] encrypted = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
+                byte[] iv = cipher.getIV(), packed = new byte[iv.length + encrypted.length];
+                System.arraycopy(iv, 0, packed, 0, iv.length);
+                System.arraycopy(encrypted, 0, packed, iv.length, encrypted.length);
+                return Base64.encodeToString(packed, Base64.NO_WRAP);
+            } catch (Exception e) { return "ENC_ERROR:" + e.getMessage(); }
+        }
+        @JavascriptInterface public String decryptSecret(String packedText) {
+            try {
+                byte[] packed = Base64.decode(packedText, Base64.NO_WRAP);
+                if (packed.length <= 12) return "";
+                byte[] iv = new byte[12], encrypted = new byte[packed.length - 12];
+                System.arraycopy(packed, 0, iv, 0, 12);
+                System.arraycopy(packed, 12, encrypted, 0, encrypted.length);
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(), new GCMParameterSpec(128, iv));
+                return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
+            } catch (Exception e) { return ""; }
+        }
+        private SecretKey getOrCreateSecretKey() throws Exception {
+            KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+            store.load(null);
+            if (store.containsAlias(KEY_ALIAS)) return (SecretKey) store.getKey(KEY_ALIAS, null);
+            KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setRandomizedEncryptionRequired(true).build());
+            return generator.generateKey();
+        }
+        @JavascriptInterface public String appVersion() { return "1.1.0"; }
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
