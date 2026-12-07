@@ -7,3 +7,6 @@ TXT / Markdown / HTML / PDF print / EPUB / DOCX export
 Android Keystore AES-GCM API key protection
 Android Storage Access Framework backup and exports
 Redmi 9A / Android 10 compatibility target
+
+Version: 2.0.0
+Build status: JavaScript syntax validated; APK build pending
