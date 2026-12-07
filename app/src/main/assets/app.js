@@ -138,7 +138,7 @@ function zipStore(files){
  const allParts=[...parts,...central,end],size=allParts.reduce((n,x)=>n+x.length,0),out=new Uint8Array(size);let pos=0;for(const x of allParts){out.set(x,pos);pos+=x.length}return out;
 }
 function novelText(p){return p.title+"\n"+p.idea+"\n\n"+(p.chapters||[]).map(c=>c.title+"\n\n"+c.content).join("\n\n")}
-function triggerDownload(blob,name){const a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+async function triggerDownload(blob,name){if(window.GINative&&window.GINative.saveFile){const bytes=new Uint8Array(await blob.arrayBuffer());let bin="";for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));window.GINative.saveFile(name,blob.type||"application/octet-stream",btoa(bin));return}const a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 async function exportFormat(p,format){
  const name=safeName(p.title),chapters=p.chapters||[];
  if(format==="txt"||format==="md"){triggerDownload(new Blob([novelText(p)],{type:"text/plain;charset=utf-8"}),name+"."+(format==="md"?"md":"txt"));return}
@@ -146,7 +146,7 @@ async function exportFormat(p,format){
   let font="";try{const r=await fetch("fonts/NotoSansMyanmar.ttf");if(r.ok){const b=new Uint8Array(await r.arrayBuffer());let s="";for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));font="data:font/ttf;base64,"+btoa(s)}}catch(e){}
   const body=chapters.map(c=>"<section><h2>"+esc(c.title)+"</h2><p>"+esc(c.content).replace(/\n/g,"<br>")+"</p></section>").join("");
   const doc='<!doctype html><html lang="my"><meta charset="utf-8"><title>'+esc(p.title)+'</title><style>@font-face{font-family:Myanmar;src:url('+font+') format("truetype")}body{font-family:Myanmar,serif;line-height:1.9;max-width:760px;margin:32px auto;padding:0 22px;color:#171717}h1,h2{text-align:center}section{page-break-before:always;white-space:normal}@media print{body{margin:0 auto}section{break-before:page}}</style><h1>'+esc(p.title)+'</h1><p>'+esc(p.idea)+'</p>'+body+'</html>';
-  if(format==="html")triggerDownload(new Blob([doc],{type:"text/html;charset=utf-8"}),name+".html");else{const w=window.open("","_blank");if(!w){toast("Popup ခွင့်ပြုပါ၊ ပြီး PDF အဖြစ် Print/Save လုပ်ပါ");return}w.document.open();w.document.write(doc);w.document.close();w.onload=()=>setTimeout(()=>w.print(),700)}return;
+  if(format==="html"){triggerDownload(new Blob([doc],{type:"text/html;charset=utf-8"}),name+".html")}else if(window.GINative&&window.GINative.printCurrentPage){const root=document.createElement("div");root.id="giPrintRoot";root.innerHTML=doc.slice(doc.indexOf("</style>")+8).replace("</html>","");const style=document.createElement("style");style.id="giPrintStyle";style.textContent="@media print{body>*:not(#giPrintRoot):not(#giPrintStyle){display:none!important}#giPrintRoot{display:block!important;position:static!important;background:#fff!important;color:#111!important}}#giPrintRoot{position:fixed;inset:0;z-index:999999;background:#fff;color:#111;overflow:auto;padding:24px}";document.head.appendChild(style);document.body.appendChild(root);window.GINative.printCurrentPage();setTimeout(()=>{root.remove();style.remove()},12000)}else{toast("PDF Print ကို Android App ထဲတွင်သာ အသုံးပြုနိုင်သည်။ HTML export ကို ရွေးပါ")}return;
  }
  if(format==="epub"){
   const fontBytes=new Uint8Array(await (await fetch("fonts/NotoSansMyanmar.ttf")).arrayBuffer());
