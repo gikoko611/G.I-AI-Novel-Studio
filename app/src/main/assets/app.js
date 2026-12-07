@@ -82,15 +82,15 @@ async function refreshStoryMemory(p,chapter){
 async function makeOutline(p){try{$("projectStatus").textContent="Outline ရေးနေသည်…";let raw=await callAI("Create a complete "+p.targetChapters+" chapter novel outline as valid JSON array only. Each item: title, summary, key_events, cliffhanger. Burmese language. Title: "+p.title+"\nPremise: "+p.idea+"\nGenre: "+p.genre+"\nStyle: "+p.style);let clean=raw.replace(/^```json?/i,"").replace(/```$/,"").trim();let arr=JSON.parse(clean);if(!Array.isArray(arr))throw Error("Outline JSON array မဟုတ်ပါ");p.outline=arr.slice(0,p.targetChapters);p.status="Outline Ready";p.updatedAt=Date.now();await put(p);renderOutline(p);$("projectStatus").textContent="Outline သိမ်းပြီးပါပြီ";toast("Outline ဖန်တီးပြီးပါပြီ")}catch(e){$("projectStatus").textContent=e.message;toast(e.message)}}
 async function autoWrite(p){
  if(!p.outline?.length){await makeOutline(p);p=(await all()).find(x=>x.id===p.id);if(!p?.outline?.length)return}
- let token=++runToken,ms=memSettings();lockCanon(p);p.status="Writing";p.generation={...(p.generation||{}),phase:"Preparing chapter",currentChapter:(p.chapters||[]).length+1,preview:p.generation?.preview||"",draft:p.generation?.draft||""};await put(p);updateLiveProgress(p,"Preparing chapter","");
+ let token=++runToken,ms=memSettings(),resumeChapter=Number(p.generation?.currentChapter||0),resumeDraft=String(p.generation?.draft||"");lockCanon(p);p.status="Writing";p.generation={...(p.generation||{}),phase:"Preparing chapter",currentChapter:(p.chapters||[]).length+1,preview:p.generation?.preview||"",draft:resumeDraft};await put(p);updateLiveProgress(p,"Preparing chapter","");
  for(let n=(p.chapters||[]).length+1;n<=p.targetChapters;n++){
   if(token!==runToken)break;
   let pkg=continuityPackage(p),brief=p.outline[n-1]||{};
   let prompt="Continue the SAME existing Burmese novel. Write chapter "+n+" of "+p.targetChapters+". Do not restart, retell, contradict, rename, resurrect, or alter established characters/events. Match the existing prose voice, pacing, point of view and language.\\nLOCKED CANON (never change): "+JSON.stringify(pkg.canon)+"\\nPERSISTENT STORY SUMMARY: "+pkg.summary+"\\nALL PRIOR CHAPTER SUMMARIES: "+pkg.chapterSummaries+"\\nTIMELINE: "+JSON.stringify(pkg.timeline)+"\\nCONTINUITY FACTS / OPEN THREADS: "+JSON.stringify(pkg.continuity)+"\\nCURRENT CHAPTER OUTLINE: "+JSON.stringify(brief)+"\\nPREVIOUS CHAPTERS' LAST SCENES: "+pkg.recent+"\\nWrite a full detailed chapter that begins exactly after the last saved scene. Do not add an introduction or summary.";
   try{
    $("projectStatus").textContent="အခန်း "+n+" ရေးသားနေသည်…";
-   p.generation={phase:"Streaming chapter "+n,currentChapter:n,preview:""};updateLiveProgress(p,"Streaming · Model is writing…","");
-   let carry=String(p.generation?.draft||"");if(carry&&p.generation?.currentChapter===n){prompt+="\\nA PREVIOUS INTERRUPTED GENERATION EXISTS. Continue naturally from this exact partial text without repeating it:\\n"+carry.slice(-9000)};activeAbortController=new AbortController();let responseText=await callAI(prompt,(piece,full,model)=>{if(token!==runToken)return;let combined=carry+full;p.generation={phase:"Streaming · "+model,currentChapter:n,preview:combined.slice(-1800),draft:combined};updateLiveProgress(p,"Streaming · "+model,combined);saveDraftCheckpoint(p,n,combined);$("projectStatus").textContent="အခန်း "+n+" · "+combined.length.toLocaleString()+" characters ရေးနေသည်…"});activeAbortController=null;if(token!==runToken){p.status="Paused by user";p.generation={...(p.generation||{}),phase:"Paused by user",draft:carry+responseText};await put(p);break}let content=carry+responseText;
+   let carry=resumeChapter===n?resumeDraft:"";p.generation={...(p.generation||{}),phase:"Streaming chapter "+n,currentChapter:n,preview:carry.slice(-1800),draft:carry};updateLiveProgress(p,"Streaming · Model is writing…",carry);
+   if(carry){prompt+="\\nA PREVIOUS INTERRUPTED GENERATION EXISTS. Continue naturally from this exact partial text without repeating it:\\n"+carry.slice(-9000)};activeAbortController=new AbortController();let responseText=await callAI(prompt,(piece,full,model)=>{if(token!==runToken)return;let combined=carry+full;p.generation={phase:"Streaming · "+model,currentChapter:n,preview:combined.slice(-1800),draft:combined};updateLiveProgress(p,"Streaming · "+model,combined);if(ms.checkpoint)saveDraftCheckpoint(p,n,combined);$("projectStatus").textContent="အခန်း "+n+" · "+combined.length.toLocaleString()+" characters ရေးနေသည်…"});activeAbortController=null;if(token!==runToken){p.status="Paused by user";p.generation={...(p.generation||{}),phase:"Paused by user",draft:carry+responseText};await put(p);break}let content=carry+responseText;
    let chapter={no:n,title:brief.title||"အခန်း "+n,content,createdAt:Date.now(),summary:""};
    p.chapters.push(chapter);p.generation={phase:"Chapter saved · updating memory",currentChapter:n,preview:content.slice(-1800)};updateLiveProgress(p,"Chapter saved · updating memory",content);
    p.memory=p.memory||{};p.memory.lastChapter=n;p.memory.nextStep="Memory update pending";
@@ -105,7 +105,7 @@ async function autoWrite(p){
    renderMemory(p);updateLiveProgress(p,"Chapter "+n+" saved",content);
   }catch(e){
    activeAbortController=null;if(token!==runToken){p.status="Paused by user";p.generation={...(p.generation||{}),phase:"Paused by user"};p.updatedAt=Date.now();await put(p);break}
-   p.status="Paused: "+e.message;p.generation={phase:"Paused: "+e.message,currentChapter:n,preview:p.generation?.preview||""};p.updatedAt=Date.now();await put(p);updateLiveProgress(p,p.generation.phase,p.generation.preview);
+   p.status="Paused: "+e.message;p.generation={...(p.generation||{}),phase:"Paused: "+e.message,currentChapter:n,preview:p.generation?.preview||"",draft:p.generation?.draft||""};p.updatedAt=Date.now();await put(p);updateLiveProgress(p,p.generation.phase,p.generation.preview);
    $("projectStatus").textContent="ရပ်ထားသည်: "+e.message;
    toast("ရေးသားမှု ရပ်သွားသည်။ သိမ်းပြီးသားအခန်းများ မပျောက်ပါ။");break;
   }
@@ -122,7 +122,7 @@ async function restoreData(d){if(!Array.isArray(d.projects))throw Error("Invalid
 /* Complete usability layer: recovery, pause/resume, reading mode, rich exports and continuity tools. */
 let autosaveTimer=0,lastDraftSave=0;
 const safeName=s=>String(s||"GI-Novel").replace(/[\\/:*?"<>|]+/g,"_").slice(0,90);
-async function saveDraftCheckpoint(p,n,full){
+async async function saveDraftCheckpoint(p,n,full){
  const now=Date.now(); if(now-lastDraftSave<4500 && full.length%900>0)return;
  lastDraftSave=now;p.generation=p.generation||{};p.generation.currentChapter=n;p.generation.draft=full;p.generation.preview=full.slice(-1800);p.generation.savedAt=now;p.updatedAt=now;
  try{await put(p)}catch(e){}
