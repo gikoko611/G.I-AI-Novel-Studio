@@ -1,21 +1,33 @@
 # GI NOVEL STORY GENERATOR
-Android APK for Burmese-first AI novel creation. Uses the original icon from `frontend/icons/gi-novel-icon.png`.
 
-## Integrated build target
-- Android WebView APK, silver / graphite interface.
-- On-device IndexedDB projects, chapters, Story Bible and continuity memory.
-- JSON backup and restore.
-- OpenAI-compatible and Gemini API configuration.
-- AI outline generation and sequential chapter generation with saved checkpoints.
-- Chapter editor, AI polish, TXT/Markdown export and Android print-to-PDF through the print dialog.
-- Resume after app close: completed chapters and memory remain on device.
+Android APK for Burmese-first AI novel creation. Uses the original G.I novel icon and bundles Noto Sans Myanmar for offline Burmese typography.
+
+## Version 2.0.0
+
+- Android WebView APK with silver / graphite mobile interface.
+- On-device IndexedDB storage for projects, outlines, chapters, Story Bible, canon lock, timeline and continuity memory.
+- Sequential AI chapter generation with live streaming, primary/fallback model rotation, pause and chapter checkpoints.
+- Draft checkpoints during generation; interrupted chapters can resume from the saved partial draft after reopening the app.
+- Chapter editor with automatic save, AI polish, reading mode and AI continuity review.
+- OpenAI-compatible and Gemini provider settings.
+- API key encryption using Android Keystore (AES-GCM) on supported native APK builds.
+- JSON backup and restore. API keys are intentionally excluded from backups.
+- TXT, Markdown, HTML, EPUB (bundled Noto Sans Myanmar font), DOCX and Android Print-to-PDF export.
 
 ## Build
+
 GitHub Actions -> Android APK Build. Download artifact `GI-NOVEL-STORY-GENERATOR-debug-apk`.
-`gradle :app:assembleDebug` with JDK 17 and Gradle 8.9+.
 
-## Important limitations in this build
-The app requires the user's own API key and internet access for AI generation. API keys are stored locally in app WebView localStorage; use a device lock and do not share the device. AI calls are sequential and checkpoint after each completed chapter. EPUB/DOCX export, multi-speaker audiobook rendering, advanced visual plot maps, and native encrypted key storage are not implemented in this build and must not be considered complete until separately implemented and tested. The print dialog can save a PDF where supported by Android.
+Local build: `gradle :app:assembleDebug` with JDK 17 and Gradle 8.9+.
 
-## Data
-Projects and memory are stored in the app's local IndexedDB. Export a JSON backup before clearing app data or uninstalling.
+## Important notes
+
+- AI generation requires the user's own provider API key and an internet connection.
+- Project content and memory remain on the device. Export a JSON backup before clearing app data or uninstalling.
+- EPUB includes the bundled Myanmar font. DOCX uses the reader application's available Myanmar fonts; embedded DOCX font packaging is not included.
+- PDF is generated through Android's print framework; choose “Save as PDF” in the Android print dialog.
+- Audiobook rendering and visual plot-map features are not included in this release.
+
+## Compatibility
+
+Minimum Android 6.0 (API 23). The APK uses Android WebView and is intended for mobile devices.
