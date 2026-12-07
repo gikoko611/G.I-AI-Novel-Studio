@@ -2,7 +2,7 @@
 
 Android APK for Burmese-first AI novel creation. Uses the original G.I novel icon and bundles Noto Sans Myanmar for offline Burmese typography.
 
-## Version 2.1.0
+## Version 2.1.1
 
 - Android WebView APK with silver / graphite mobile interface.
 - Native Android long-press text selection, Select all, Copy and Paste toolbar enabled throughout the writing UI.
@@ -34,3 +34,8 @@ Local build: `gradle :app:assembleDebug` with JDK 17 and Gradle 8.9+.
 ## Compatibility
 
 Minimum Android 6.0 (API 23). The APK uses Android WebView and is intended for mobile devices.
+
+## Version 2.1.1
+- Fixed bookshelf/recent-project navigation into project details.
+- Improved project title search resilience and clarified checkpoint resume action.
+- Replaced Android WebView datalist with a searchable model list and free-tag filter.
