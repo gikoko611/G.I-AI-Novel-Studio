@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),DB="gi-novel-local-v2",KEY="giNovelAISet
 let db,activeId=null,runToken=0,activeAbortController=null;
 const defaults={provider:"openai",baseUrl:"https://api.groq.com/openai/v1",model:"openai/gpt-oss-120b",apiKey:""};
 const settings=()=>{let v={...defaults,...JSON.parse(localStorage.getItem(KEY)||"{}")};if(v.apiKeyEncrypted&&window.GINative){try{v.apiKey=window.GINative.decryptSecret(v.apiKeyEncrypted)||""}catch(e){v.apiKey=""}}return v};
-const saveSettings=()=>{const s={provider:$("provider").value,baseUrl:$("baseUrl").value.trim(),model:$("model").value.trim(),fallbackModels:$("fallbackModels").value.trim(),apiKey:$("apiKey").value.trim()};if(window.GINative&&s.apiKey){const encrypted=window.GINative.encryptSecret(s.apiKey);if(!encrypted||encrypted.startsWith("ENC_ERROR:")){toast("API Key encryption မအောင်မြင်ပါ");return}s.apiKeyEncrypted=encrypted;s.apiKey=""}localStorage.setItem(KEY,JSON.stringify(s));$("providerStatus").textContent=$("apiKey").value.trim()?"READY":"LOCAL";$("apiKey").value="";toast("AI Settings ကို လုံခြုံစွာ သိမ်းပြီးပါပြီ")};
+const saveSettings=()=>{const prior=settings(),key=$("apiKey").value.trim()||prior.apiKey;const s={provider:$("provider").value,baseUrl:$("baseUrl").value.trim(),model:$("model").value.trim(),fallbackModels:$("fallbackModels").value.trim(),apiKey:key};if(window.GINative&&s.apiKey){const encrypted=window.GINative.encryptSecret(s.apiKey);if(!encrypted||encrypted.startsWith("ENC_ERROR:")){toast("API Key encryption မအောင်မြင်ပါ");return}s.apiKeyEncrypted=encrypted;s.apiKey=""}localStorage.setItem(KEY,JSON.stringify(s));$("providerStatus").textContent=key?"KEY SAVED":"LOCAL";$("apiKey").value="";toast("AI Settings သိမ်းပြီးပါပြီ")};
 const memSettings=()=>JSON.parse(localStorage.getItem("giNovelMem")||'{"memory":true,"checkpoint":true}');
 const toast=s=>{$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2600)};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -116,6 +116,32 @@ function editor(p){$("editorContent").innerHTML='<h2>Chapter Editor</h2><p class
 function editBible(p){let b=p.bible||{characters:[],places:[],facts:[]};let val=JSON.stringify(b,null,2);let x=prompt("Story Bible JSON (characters, places, facts)",val);if(x===null)return;try{p.bible=JSON.parse(x);put(p).then(()=>toast("Story Bible သိမ်းပြီးပါပြီ"))}catch(e){toast("JSON format မမှန်ပါ")}}
 function exportBook(p){let f=prompt("Export format: txt, md, html, pdf, epub, docx","epub");if(f)exportFormat(p,f.toLowerCase().trim()).catch(e=>toast("Export error: "+e.message))}
 function loadSettings(){let s=settings();$("provider").value=s.provider;$("baseUrl").value=s.baseUrl;$("model").value=s.model;$("fallbackModels").value=s.fallbackModels||"";$("apiKey").value=s.apiKey;let m=memSettings();$("memoryEnabled").checked=m.memory;$("checkpointEnabled").checked=m.checkpoint}
+async function loadModels(){
+ const saved=settings(),cfg={...saved,provider:$("provider").value,baseUrl:$("baseUrl").value.trim(),apiKey:$("apiKey").value.trim()||saved.apiKey};
+ if(!cfg.apiKey)return toast("Model စာရင်းရယူရန် API Key အရင်ထည့်ပါ");
+ const btn=$("loadModels");btn.disabled=true;btn.textContent="Loading…";
+ try{
+  let url,headers={};
+  if(cfg.provider==="gemini")url="https://generativelanguage.googleapis.com/v1beta/models?key="+encodeURIComponent(cfg.apiKey);
+  else{const base=(cfg.baseUrl||"").replace(/\/+$/,"");if(!base.startsWith("https://"))throw Error("Base URL သည် https:// ဖြစ်ရပါမည်");url=base+"/models";headers.Authorization="Bearer "+cfg.apiKey}
+  const res=await fetch(url,{headers,cache:"no-store"});if(!res.ok)throw Error("Model API Error "+res.status+" · "+(await res.text()).slice(0,180));
+  const data=await res.json();let models=cfg.provider==="gemini"?(data.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>String(x.name||"").replace(/^models\//,"")):(data.data||data.models||[]).map(x=>typeof x==="string"?x:x.id||x.name).filter(Boolean);
+  models=[...new Set(models)].sort();if(!models.length)throw Error("အသုံးပြုနိုင်သော Model မတွေ့ပါ");
+  const free=models.filter(x=>/(^|[-/:._])(free|free-tier|trial)([-/:._]|$)|:free$/i.test(x)),shown=$("freeOnly").checked?free:models;
+  if($("freeOnly").checked&&!free.length)throw Error("Free tag ပါသော Model မတွေ့ပါ။ Filter ပိတ်ပြီး စာရင်းအပြည့်ကို ကြည့်ပါ။");
+  $("modelList").innerHTML=shown.map(x=>'<option value="'+esc(x)+'"></option>').join("");$("model").setAttribute("list","modelList");
+  $("modelCount").textContent=shown.length+" models loaded"+($("freeOnly").checked?" · free-tagged":"");
+  if(!shown.includes($("model").value))$("model").value=shown[0];toast(shown.length+" Models ရရှိပါပြီ · Model ရွေးပြီး Save လုပ်ပါ");
+ }catch(e){toast("Model Load မအောင်မြင်ပါ: "+e.message)}
+ finally{btn.disabled=false;btn.textContent="Model စာရင်း Auto Load"}
+}
+async function refreshNetwork(){
+ const el=$("networkStatus");if(!el)return;el.textContent="စစ်ဆေးနေသည်…";el.dataset.state="checking";
+ if(!navigator.onLine){el.textContent="OFFLINE";el.dataset.state="offline";return}
+ let timer;try{const controller=new AbortController();timer=setTimeout(()=>controller.abort(),6500);await fetch("https://www.google.com/generate_204",{mode:"no-cors",cache:"no-store",signal:controller.signal});el.textContent="ONLINE";el.dataset.state="online"}
+ catch(e){el.textContent="NO INTERNET";el.dataset.state="offline"}finally{clearTimeout(timer)}
+}
+
 async function backup(){let cfg=settings();let data={app:"GI NOVEL STORY GENERATOR",version:3,createdAt:new Date().toISOString(),projects:await all(),settings:{...cfg,apiKey:"",apiKeyEncrypted:""},memorySettings:memSettings(),securityNote:"API key intentionally excluded from backup. Re-enter it after restore."};let json=JSON.stringify(data,null,2);if(window.GINative&&window.GINative.exportBackup){window.GINative.exportBackup(json);return}let a=document.createElement("a"),u=URL.createObjectURL(new Blob([json],{type:"application/json"}));a.href=u;a.download="GI-Novel-Backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 async function restoreData(d){if(!Array.isArray(d.projects))throw Error("Invalid backup");for(let p of d.projects)if(p.id&&p.title)await put(p);if(d.settings){d.settings.apiKey="";d.settings.apiKeyEncrypted="";localStorage.setItem(KEY,JSON.stringify(d.settings))}if(d.memorySettings)localStorage.setItem("giNovelMem",JSON.stringify(d.memorySettings));await render();toast("Backup Restore ပြီးပါပြီ · API Key ကို ပြန်ထည့်ပါ")}async function restore(file){try{await restoreData(JSON.parse(await file.text()))}catch(e){toast("Backup ဖိုင် မမှန်ကန်ပါ")}}window.restoreBackup=async json=>{try{await restoreData(JSON.parse(json))}catch(e){toast("Backup ဖိုင် မမှန်ကန်ပါ")}};
 
@@ -179,7 +205,7 @@ function openReadingMode(p){
  document.body.appendChild(root);$("closeReader").onclick=()=>root.remove();
 }
 
-document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>page(b.dataset.page));$("newBtn").onclick=$("libraryNew").onclick=()=>page("create");$("createBtn").onclick=create;$("search").oninput=render;$("backupBtn").onclick=$("exportBtn").onclick=backup;$("importBtn").onclick=()=>{if(window.GINative&&window.GINative.importBackup){window.GINative.importBackup();return}let f=document.createElement("input");f.type="file";f.accept=".json";f.onchange=()=>f.files[0]&&restore(f.files[0]);f.click()};$("saveSettings").onclick=saveSettings;$("testProvider").onclick=async()=>{saveSettings();try{let t=await callAI("Reply exactly OK");toast("AI Connected: "+t.slice(0,30))}catch(e){toast(e.message)}};$("memoryEnabled").onchange=$("checkpointEnabled").onchange=()=>localStorage.setItem("giNovelMem",JSON.stringify({memory:$("memoryEnabled").checked,checkpoint:$("checkpointEnabled").checked}));$("editorBack").onclick=()=>page("detail");
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>page(b.dataset.page));$("newBtn").onclick=$("libraryNew").onclick=()=>page("create");$("createBtn").onclick=create;$("search").oninput=render;$("backupBtn").onclick=$("exportBtn").onclick=backup;$("importBtn").onclick=()=>{if(window.GINative&&window.GINative.importBackup){window.GINative.importBackup();return}let f=document.createElement("input");f.type="file";f.accept=".json";f.onchange=()=>f.files[0]&&restore(f.files[0]);f.click()};$("saveSettings").onclick=saveSettings;$("loadModels").onclick=loadModels;$("freeOnly").onchange=()=>{if($("modelList").options.length)loadModels()};$("networkRefresh").onclick=refreshNetwork;window.addEventListener("online",refreshNetwork);window.addEventListener("offline",refreshNetwork);$("testProvider").onclick=async()=>{saveSettings();try{let t=await callAI("Reply exactly OK");toast("AI Connected: "+t.slice(0,30))}catch(e){toast(e.message)}};$("memoryEnabled").onchange=$("checkpointEnabled").onchange=()=>localStorage.setItem("giNovelMem",JSON.stringify({memory:$("memoryEnabled").checked,checkpoint:$("checkpointEnabled").checked}));$("editorBack").onclick=()=>page("detail");
 window.addEventListener("beforeunload",()=>{if(activeId){let t=$("chapterText");if(t){all().then(a=>{let p=a.find(x=>x.id===activeId),c=p?.chapters?.[+$("chapterSelect")?.value];if(c){c.content=t.value;c.title=$("chapterTitle")?.value||c.title;put(p)}})}}});
-openDB().then(async()=>{let s=settings();$("providerStatus").textContent=s.apiKey?"READY":"LOCAL";await render();let projects=await all();for(const p of projects){if(p.status==="Writing"||p.generation?.phase?.startsWith("Streaming")){p.status="Paused · App restarted";p.generation={...(p.generation||{}),phase:"Interrupted · Resume available"};await put(p)}}}).catch(e=>toast("Local DB error: "+e.message));
+openDB().then(async()=>{let s=settings();$("providerStatus").textContent=s.apiKey?"KEY SAVED":"LOCAL";refreshNetwork();setInterval(refreshNetwork,25000);await render();let projects=await all();for(const p of projects){if(p.status==="Writing"||p.generation?.phase?.startsWith("Streaming")){p.status="Paused · App restarted";p.generation={...(p.generation||{}),phase:"Interrupted · Resume available"};await put(p)}}}).catch(e=>toast("Local DB error: "+e.message));
 })();
