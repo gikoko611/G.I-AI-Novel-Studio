@@ -1,3 +1,4 @@
 GI NOVEL STORY GENERATOR
 Integrated v2 build trigger
 Commit: cb7952c43df02cce4d4fb54e8a8a95262c6c4947
+Myanmar font: Noto Sans Myanmar (bundled offline, SIL OFL 1.1)
