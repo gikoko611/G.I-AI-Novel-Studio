@@ -122,7 +122,7 @@ async function restoreData(d){if(!Array.isArray(d.projects))throw Error("Invalid
 /* Complete usability layer: recovery, pause/resume, reading mode, rich exports and continuity tools. */
 let autosaveTimer=0,lastDraftSave=0;
 const safeName=s=>String(s||"GI-Novel").replace(/[\\/:*?"<>|]+/g,"_").slice(0,90);
-async async function saveDraftCheckpoint(p,n,full){
+async function saveDraftCheckpoint(p,n,full){
  const now=Date.now(); if(now-lastDraftSave<4500 && full.length%900>0)return;
  lastDraftSave=now;p.generation=p.generation||{};p.generation.currentChapter=n;p.generation.draft=full;p.generation.preview=full.slice(-1800);p.generation.savedAt=now;p.updatedAt=now;
  try{await put(p)}catch(e){}
