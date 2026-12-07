@@ -1,59 +1,11 @@
 <!doctype html>
-<html lang="my">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17191d"><title>GI NOVEL STORY GENERATOR</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header class="top">
-  <div class="brand"><img src="gi-novel-icon.png" alt="G.I"><div><b>GI NOVEL</b><small>STORY GENERATOR</small></div></div>
-  <button class="round" id="backupBtn" aria-label="Backup">⇧</button>
-</header>
+<html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17191d"><title>GI NOVEL STORY GENERATOR</title><link rel="stylesheet" href="style.css"></head>
+<body><header class="top"><div class="brand"><img src="gi-novel-icon.png"><div><b>GI NOVEL</b><small>STORY GENERATOR</small></div></div><button class="round" id="backupBtn">⇧</button></header>
 <main>
-<section id="home" class="screen active">
-  <div class="hero"><span class="eyebrow">YOUR PRIVATE WRITING STUDIO</span><h1>စိတ်ကူးကို<br><em>စာအုပ်အဖြစ်</em></h1><p>သင့်ဇာတ်လမ်းကမ္ဘာကို ဖန်တီးပါ။ Project များကို ဖုန်းထဲမှာပဲ သိမ်းဆည်းထားနိုင်ပါတယ်။</p>
-  <button class="primary" id="newBtn">＋ ဝတ္ထုအသစ် စတင်မယ်</button></div>
-  <div class="stats"><div><b id="projectCount">0</b><small>PROJECTS</small></div><div><b>LOCAL</b><small>STORAGE</small></div><div><b>V1.0</b><small>PHASE 1</small></div></div>
-  <div class="section-head"><div><small>YOUR WORKSPACE</small><h2>နောက်ဆုံး Project များ</h2></div><button class="textbtn" data-page="library">အားလုံးကြည့်ရန် →</button></div>
-  <div id="recentList" class="cards"></div>
-</section>
-<section id="library" class="screen">
-  <div class="section-head"><div><small>YOUR COLLECTION</small><h2>စာအုပ်စင်</h2></div><button class="primary compact" id="libraryNew">＋ အသစ်</button></div>
-  <input id="search" class="search" placeholder="စာအုပ်အမည် ရှာရန်…">
-  <div id="libraryList" class="cards"></div>
-  <div id="emptyLibrary" class="empty">သင့်ရဲ့ ပထမဆုံးဝတ္ထုကို စတင်ဖန်တီးလိုက်ပါ။</div>
-</section>
-<section id="create" class="screen">
-  <button class="back" data-page="home">← နောက်သို့</button><small class="eyebrow">NEW STORY PROJECT</small><h2>ဝတ္ထုအသစ် ဖန်တီးရန်</h2>
-  <label>စာအုပ်အမည်<input id="title" maxlength="120" placeholder="ဥပမာ - ကြယ်တွေအောက်က မြို့"></label>
-  <label>ဇာတ်လမ်းအကြောင်းအရာ<textarea id="idea" rows="4" placeholder="သင့်စိတ်ကူး၊ အဓိကဇာတ်ကောင်နဲ့ ဇာတ်လမ်းအကျဉ်းကို ရေးပါ…"></textarea></label>
-  <label>အမျိုးအစား<select id="genre"><option>စိတ်ကူးယဉ်</option><option>အချစ်</option><option>သမိုင်း</option><option>စုံထောက် / Mystery</option><option>စွန့်စားခန်း</option><option>သိပ္ပံစိတ်ကူးယဉ်</option><option>ထိတ်လန့်သည်းဖို</option><option>ဘဝအတ္ထုပ္ပတ္တိ</option><option>အခြား</option></select></label>
-  <div class="two"><label>အခန်းအရေအတွက်<input id="chapters" type="number" min="1" max="200" value="12"></label><label>စာရေးဘာသာ<select id="language"><option value="my">မြန်မာ</option><option value="en">English</option><option value="both">မြန်မာ + English</option></select></label></div>
-  <button class="primary full" id="createBtn">Project သိမ်းဆည်းမယ် →</button>
-</section>
-<section id="detail" class="screen">
-  <button class="back" data-page="library">← စာအုပ်စင်</button><div id="detailContent"></div>
-</section>
-<section id="settings" class="screen">
-  <small class="eyebrow">DEVICE & DATA</small><h2>Settings</h2>
-  <div class="setting"><div><b>Local Storage</b><p>Project များကို ဒီဖုန်းထဲတွင်သာ သိမ်းထားသည်။</p></div><span class="pill">ON DEVICE</span></div>
-  <div class="memory-panel">
-    <div class="memory-heading"><span class="memory-orb">✧</span><div><b>AI Memory & Continuity</b><p>အရင်ရေးခဲ့တာတွေကို မှတ်ထားပြီး နောက်မှ ဆက်ရေးနိုင်ရန်</p></div></div>
-    <label class="toggle-row"><span><b>Project Memory</b><small>ဇာတ်လမ်းအကျဉ်း၊ ဇာတ်ကောင်၊ အရေးကြီးအချက်များ</small></span><input type="checkbox" id="memoryEnabled" checked></label>
-    <label class="toggle-row"><span><b>Resume Checkpoint</b><small>နောက်ဆုံးအခန်းနဲ့ ဆက်ရေးရမယ့်အဆင့်</small></span><input type="checkbox" id="checkpointEnabled" checked></label>
-    <label class="toggle-row"><span><b>Continuity Notes</b><small>ဇာတ်လမ်း Canon နဲ့ မပြောင်းလဲရမည့်အချက်များ</small></span><input type="checkbox" id="continuityEnabled" checked></label>
-    <div class="memory-foot">Local Memory · ဖုန်းထဲမှာသာ သိမ်းဆည်းသည် · Backup ထဲတွင် ပါဝင်သည်</div>
-  </div>
-  <button class="setting action" id="exportBtn"><span><b>Backup ထုတ်ယူရန်</b><p>JSON ဖိုင်အဖြစ် သိမ်းဆည်းပါ</p></span>⇧</button>
-  <button class="setting action" id="importBtn"><span><b>Backup ပြန်သွင်းရန်</b><p>ရှိပြီးသား Project များနှင့် ပေါင်းစည်းမည်</p></span>⇩</button>
-  <div class="note"><b>Phase 1</b><p>Silver UI၊ Project Library၊ Local Database နဲ့ Backup/Restore အခြေခံကို တည်ဆောက်ထားပါတယ်။ AI Provider နဲ့ အလိုအလျောက်စာအုပ်ရေးသားမှုကို Phase 2 မှာ ချိတ်ဆက်ပါမယ်။</p></div>
-  <small class="version">GI NOVEL STORY GENERATOR · v1.0.0</small>
-</section>
-</main>
-<nav class="bottom">
-<button class="nav active" data-page="home">⌂<small>မူလ</small></button><button class="nav" data-page="library">▤<small>စာအုပ်စင်</small></button><button class="nav" data-page="settings">⚙<small>Settings</small></button>
-</nav>
-<div id="toast" class="toast"></div>
-<script src="app.js"></script>
-</body></html>
+<section id="home" class="screen active"><div class="hero"><small>YOUR PRIVATE AI WRITING STUDIO</small><h1>စိတ်ကူးကို<br><em>စာအုပ်အဖြစ်</em></h1><p>Outline ကနေ နောက်ဆုံးအခန်းအထိ AI နဲ့ရေးသားပါ။ Memory နဲ့ ဇာတ်လမ်းအဆက်အစပ်ကို ဖုန်းထဲမှာ ထိန်းသိမ်းပါ။</p><button class="primary" id="newBtn">＋ ဝတ္ထုအသစ်</button></div><div class="stats"><div><b id="projectCount">0</b><small>PROJECTS</small></div><div><b id="chapterCount">0</b><small>CHAPTERS</small></div><div><b id="providerStatus">LOCAL</b><small>AI STATUS</small></div></div><div class="section-head"><h2>နောက်ဆုံး Project များ</h2><button class="textbtn" data-page="library">အားလုံး →</button></div><div id="recentList" class="cards"></div></section>
+<section id="library" class="screen"><div class="section-head"><h2>စာအုပ်စင်</h2><button class="primary compact" id="libraryNew">＋ အသစ်</button></div><input id="search" class="search" placeholder="စာအုပ်အမည် ရှာရန်"><div id="libraryList" class="cards"></div><div id="emptyLibrary" class="empty">Project မရှိသေးပါ။</div></section>
+<section id="create" class="screen"><button class="back" data-page="home">← နောက်သို့</button><small class="eyebrow">NEW NOVEL PROJECT</small><h2>ဝတ္ထုအသစ် ဖန်တီးရန်</h2><label>စာအုပ်အမည်<input id="title" maxlength="160" placeholder="ဝတ္ထုအမည်"></label><label>ဇာတ်လမ်းအိုင်ဒီယာ<textarea id="idea" rows="5" placeholder="ဇာတ်လမ်းအကြောင်း၊ ဇာတ်ကောင်၊ အဓိကပဋိပက္ခ..."></textarea></label><div class="two"><label>Genre<select id="genre"><option>Fantasy</option><option>Mystery</option><option>Romance</option><option>Historical</option><option>Horror</option><option>Thriller</option><option>Drama</option><option>Sci-Fi</option><option>Adventure</option><option>Biography</option><option>Other</option></select></label><label>အခန်းအရေအတွက်<input id="chapters" type="number" min="1" max="100" value="12"></label></div><label>ရေးဟန် / ညွှန်ကြားချက်<textarea id="style" rows="3" placeholder="ရုပ်ရှင်ဆန်၊ သဘာဝကျသော မြန်မာစကား..."></textarea></label><button class="primary full" id="createBtn">Project ဖန်တီးမည်</button></section>
+<section id="detail" class="screen"><button class="back" data-page="library">← စာအုပ်စင်</button><div id="detailContent"></div></section>
+<section id="editor" class="screen"><button class="back" id="editorBack">← Project</button><div id="editorContent"></div></section>
+<section id="settings" class="screen"><small class="eyebrow">AI ENGINE · DEVICE DATA</small><h2>Settings</h2><div class="setting"><div><b>AI Provider</b><p>API key ကို ဒီဖုန်းမှာပဲ သိမ်းပါမယ်။</p></div><span class="pill">LOCAL</span></div><label>Provider<select id="provider"><option value="openai">OpenAI-compatible</option><option value="gemini">Google Gemini</option></select></label><label>API Base URL (OpenAI-compatible)<input id="baseUrl" placeholder="https://api.groq.com/openai/v1"></label><label>Model ID<input id="model" placeholder="openai/gpt-oss-120b"></label><label>API Key<input id="apiKey" type="password" placeholder="API key"></label><button class="primary full" id="saveSettings">Settings သိမ်းရန်</button><button class="setting action" id="testProvider">AI ချိတ်ဆက်မှု စမ်းသပ်ရန်</button><div class="memory-panel"><h3>✧ AI Memory & Continuity</h3><p>Project summary၊ ဇာတ်ကောင်၊ Canon၊ Timeline၊ နောက်ဆုံး Checkpoint တို့ကို chapter ပြီးတိုင်း အလိုအလျောက် update လုပ်မည်။</p><label class="toggle-row">Auto Memory<input type="checkbox" id="memoryEnabled" checked></label><label class="toggle-row">Auto Checkpoint<input type="checkbox" id="checkpointEnabled" checked></label></div><button class="setting action" id="exportBtn">Backup JSON ထုတ်ယူရန် ⇧</button><button class="setting action" id="importBtn">Backup ပြန်သွင်းရန် ⇩</button><p class="hint">API Key ကို ဖုန်းထဲမှာ သိမ်းထားသည်။ ဖုန်းကို အခြားသူနှင့် မျှဝေပါက Key ကို ကာကွယ်ပါ။</p><small class="version">GI NOVEL STORY GENERATOR · 2.0.0</small></section>
+</main><nav class="bottom"><button class="nav active" data-page="home">⌂<small>မူလ</small></button><button class="nav" data-page="library">▤<small>စာအုပ်စင်</small></button><button class="nav" data-page="settings">⚙<small>Settings</small></button></nav><div id="toast" class="toast"></div><script src="app.js"></script></body></html>
