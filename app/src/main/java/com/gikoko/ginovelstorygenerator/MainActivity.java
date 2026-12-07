@@ -25,8 +25,12 @@ import java.security.KeyStore;
 public class MainActivity extends Activity {
     private static final int CREATE_BACKUP = 4101;
     private static final int OPEN_BACKUP = 4102;
+    private static final int CREATE_EXPORT = 4103;
     private WebView webView;
     private String pendingBackup = "";
+    private byte[] pendingExportBytes = new byte[0];
+    private String pendingExportMime = "application/octet-stream";
+    private String pendingExportName = "GI-Novel-Export";
     private static final String KEY_ALIAS = "GI_NOVEL_API_KEY_V1";
 
     @Override public void onCreate(Bundle state) {
@@ -39,6 +43,8 @@ public class MainActivity extends Activity {
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setAllowFileAccess(true);
         webView.getSettings().setAllowContentAccess(true);
+        // Packaged trusted app assets need HTTPS API access from the local asset origin.
+        webView.getSettings().setAllowUniversalAccessFromFileURLs(true);
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient());
         webView.addJavascriptInterface(new NativeBridge(), "GINative");
@@ -63,6 +69,37 @@ public class MainActivity extends Activity {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("application/json");
                 startActivityForResult(intent, OPEN_BACKUP);
+            });
+        }
+        @JavascriptInterface public void saveFile(String name, String mime, String base64) {
+            runOnUiThread(() -> {
+                try {
+                    pendingExportBytes = Base64.decode(base64, Base64.DEFAULT);
+                    pendingExportMime = (mime == null || mime.isEmpty()) ? "application/octet-stream" : mime;
+                    pendingExportName = (name == null || name.isEmpty()) ? "GI-Novel-Export" : name;
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType(pendingExportMime);
+                    intent.putExtra(Intent.EXTRA_TITLE, pendingExportName);
+                    startActivityForResult(intent, CREATE_EXPORT);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Export error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+        @JavascriptInterface public void printCurrentPage() {
+            runOnUiThread(() -> {
+                try {
+                    android.print.PrintManager manager = (android.print.PrintManager) getSystemService(PRINT_SERVICE);
+                    android.print.PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter("GI Novel");
+                    android.print.PrintAttributes attributes = new android.print.PrintAttributes.Builder()
+                            .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4)
+                            .setResolution(new android.print.PrintAttributes.Resolution("gi_novel", "GI Novel", 300, 300))
+                            .setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS).build();
+                    manager.print("GI Novel", adapter, attributes);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Print error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
             });
         }
         @JavascriptInterface public String encryptSecret(String plain) {
@@ -113,6 +150,11 @@ public class MainActivity extends Activity {
                     out.write(pendingBackup.getBytes(StandardCharsets.UTF_8));
                 }
                 Toast.makeText(this, "Backup saved successfully", Toast.LENGTH_LONG).show();
+            } else if (requestCode == CREATE_EXPORT) {
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    out.write(pendingExportBytes);
+                }
+                Toast.makeText(this, "Export saved successfully", Toast.LENGTH_LONG).show();
             } else if (requestCode == OPEN_BACKUP) {
                 String json;
                 try (InputStream in = getContentResolver().openInputStream(uri);
