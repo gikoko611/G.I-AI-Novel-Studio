@@ -9,7 +9,7 @@ Android APK-first Burmese novel writing studio, based on the original G.I AI Nov
 - Original app icon reused from `frontend/icons/gi-novel-icon.png`
 - On-device IndexedDB project library
 - Create, browse, search, edit and delete story projects
-- Android Storage Access Framework JSON backup and restore
+- Android Storage Access Framework JSON backup and restore\n- Local story memory vault: story summary, character notes, canon/continuity notes and resume checkpoints\n- Memory settings and project memory included in JSON backup/restore
 - GitHub Actions debug APK build
 
 ## Build APK with GitHub Actions
@@ -19,7 +19,7 @@ Android APK-first Burmese novel writing studio, based on the original G.I AI Nov
 3. Download the `GI-NOVEL-STORY-GENERATOR-debug-apk` artifact.
 4. Install the APK on Android 6.0 or later.
 
-The APK is self-contained for Phase 1 project management. It does not require a server for local project storage.
+The APK is self-contained for Phase 1 project management and local story-memory notes. Automatic AI summarization and model context injection are Phase 2 work.
 
 ## Local development
 
@@ -33,7 +33,7 @@ APK output: `app/build/outputs/apk/debug/app-debug.apk`
 
 ## Roadmap
 
-- Phase 1: Android shell, Silver UI, local project library, backup/restore.
+- Phase 1: Android shell, Silver UI, local project library, backup/restore, story memory vault and resume checkpoints.
 - Phase 2: Secure AI provider settings and outline-to-book generation pipeline.
 - Phase 3: Story Bible, characters, locations, plot structure and continuity tools.
 - Phase 4: Chapter editor, revisions, export to PDF / DOCX / EPUB and audiobook tools.
