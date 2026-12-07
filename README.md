@@ -2,7 +2,7 @@
 
 Android APK for Burmese-first AI novel creation. Uses the original G.I novel icon and bundles Noto Sans Myanmar for offline Burmese typography.
 
-## Version 2.0.1
+## Version 2.1.0
 
 - Android WebView APK with silver / graphite mobile interface.
 - Native Android long-press text selection, Select all, Copy and Paste toolbar enabled throughout the writing UI.
@@ -11,6 +11,8 @@ Android APK for Burmese-first AI novel creation. Uses the original G.I novel ico
 - Draft checkpoints during generation; interrupted chapters can resume from the saved partial draft after reopening the app.
 - Chapter editor with automatic save, AI polish, reading mode and AI continuity review.
 - OpenAI-compatible and Gemini provider settings.
+- Fetch model IDs from the provider Models API, choose from an autocomplete list, and filter models explicitly tagged as free/trial. Free availability still depends on the provider and account.
+- Live internet monitor (online/offline) with periodic checks and manual refresh.
 - API key encryption using Android Keystore (AES-GCM) on supported native APK builds.
 - JSON backup and restore. API keys are intentionally excluded from backups.
 - TXT, Markdown, HTML, EPUB (bundled Noto Sans Myanmar font), DOCX and Android Print-to-PDF export.
