@@ -67,8 +67,8 @@ function continuityPackage(p){
 async function refreshStoryMemory(p,chapter){
  let m=p.memory||(p.memory={}),pkg=continuityPackage(p);
  try{
-  let raw=await callAI("Update the persistent Burmese novel continuity memory. Return JSON only with keys summary (under 1000 Burmese words), timeline (array of concise chronological events), continuity (array of immutable facts, character states, relationships, unresolved threads and promises). Do not invent facts. Keep prior facts unless this chapter explicitly changes them.\\nLOCKED CANON: "+JSON.stringify(pkg.canon)+"\\nPREVIOUS MEMORY: "+JSON.stringify({summary:m.summary,timeline:m.timeline,continuity:m.continuity})+"\\nNEW CHAPTER: "+chapter.content.slice(0,14000));
-  let clean=raw.replace(/^\s*```(?:json)?/i,"").replace(/```\s*$/,"").trim(),data=JSON.parse(clean);
+  let raw=await callAI("Update the persistent Burmese novel continuity memory. Return JSON only with keys chapterSummary, summary (under 1000 Burmese words), timeline (array of concise chronological events), continuity (array of immutable facts, character states, relationships, unresolved threads and promises). Do not invent facts. Keep prior facts unless this chapter explicitly changes them.\\nLOCKED CANON: "+JSON.stringify(pkg.canon)+"\\nPREVIOUS MEMORY: "+JSON.stringify({summary:m.summary,timeline:m.timeline,continuity:m.continuity})+"\\nNEW CHAPTER: "+chapter.content.slice(0,14000));
+  let clean=raw.replace(/^\s*```(?:json)?/i,"").replace(/```\s*$/,"").trim(),data=JSON.parse(clean);if(data.chapterSummary)chapter.summary=data.chapterSummary;
   if(data.summary)m.summary=data.summary;
   if(Array.isArray(data.timeline))m.timeline=data.timeline.slice(-160);
   if(Array.isArray(data.continuity))m.continuity=data.continuity.slice(-200);
@@ -100,7 +100,7 @@ async function autoWrite(p){
    $("projectStatus").textContent="အခန်း "+n+" သိမ်းပြီးပြီ · Memory ကို background မှာ update လုပ်နေသည်…";
    if(ms.memory)await refreshStoryMemory(p,chapter);
    else {p.memory.lastChapter=n;p.memory.nextStep=n<p.targetChapters?"အခန်း "+(n+1)+" ဆက်ရေးရန်":"စာအုပ်ပြီးစီးမှု စစ်ဆေးရန်"}
-   if(ms.checkpoint!==false){p.updatedAt=Date.now();p.status=n===p.targetChapters?"Completed":"Checkpoint "+n+" saved";await put(p)}
+   p.updatedAt=Date.now();p.status=n===p.targetChapters?"Completed":"Checkpoint "+n+" saved";await put(p)
    $("projectStatus").textContent="အခန်း "+n+" / "+p.targetChapters+" · Continuity memory သိမ်းပြီး";
    renderMemory(p);
   }catch(e){
