@@ -1,3 +1,4 @@
+// GI Novel Studio v2.1.0: provider model discovery and live network status
 plugins { id 'com.android.application' }
 
 android {
