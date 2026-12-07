@@ -1,6 +1,8 @@
 GI NOVEL STORY GENERATOR
-Complete usability update v2.0.1
+Complete usability update v2.1.0
 Android WebView long-press text selection, copy, paste enabled
+Provider model auto-load, model picker and free-tag filter
+Live internet ONLINE / OFFLINE monitor with periodic refresh
 Noto Sans Myanmar bundled offline (SIL OFL 1.1)
 Auto-save + interruption recovery + pause/resume
 AI continuity checker + reading mode
@@ -9,5 +11,5 @@ Android Keystore AES-GCM API key protection
 Android Storage Access Framework backup and exports
 Redmi 9A / Android 10 compatibility target
 
-Version: 2.0.1
-Build status: JavaScript syntax validated; APK build pending
+Version: 2.1.0
+Build status: pending CI validation
