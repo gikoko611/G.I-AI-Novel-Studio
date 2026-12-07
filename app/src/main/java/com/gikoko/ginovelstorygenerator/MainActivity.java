@@ -137,7 +137,7 @@ public class MainActivity extends Activity {
                     .setRandomizedEncryptionRequired(true).build());
             return generator.generateKey();
         }
-        @JavascriptInterface public String appVersion() { return "1.1.0"; }
+        @JavascriptInterface public String appVersion() { return "2.0.0"; }
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
