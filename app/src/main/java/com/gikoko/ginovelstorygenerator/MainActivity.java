@@ -41,6 +41,11 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(android.graphics.Color.rgb(18, 20, 24));
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
+        // Keep Android WebView's native long-press selection toolbar (Copy / Select all / Paste).
+        webView.setLongClickable(true);
+        webView.setHapticFeedbackEnabled(true);
+        webView.setFocusable(true);
+        webView.setFocusableInTouchMode(true);
         webView.getSettings().setAllowFileAccess(true);
         webView.getSettings().setAllowContentAccess(true);
         // Packaged trusted app assets need HTTPS API access from the local asset origin.
