@@ -192,7 +192,8 @@ async def generate_chapters(
     ai_base_url: Optional[str] = Header(default=None, alias="X-AI-Base-URL"),
 ):
     # One request generates sequentially; default is one chapter to limit spend.
-    requested = min(payload.chapters, MAX_CHAPTERS_PER_REQUEST)
+    is_time_paradox = bool(project_context_for_novel(novel_id))
+    requested = min(payload.chapters, 5 if is_time_paradox else MAX_CHAPTERS_PER_REQUEST)
     novel = novel_with_chapters(novel_id)
     if not novel:
         raise HTTPException(404, "Novel မတွေ့ပါ။")
