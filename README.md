@@ -119,6 +119,8 @@ The dedicated multiverse novel preset lives in `books/time-paradox/` and is isol
 - `GET /api/projects/time-paradox` — inspect the project preset and canon files.
 - `POST /api/projects/time-paradox/create` — create a separate 120-chapter novel record with the canon attached.
 - `GET /api/projects/{novel_id}/continuity` — retrieve the project's timeline and character-memory ledger.
+- `PUT /api/projects/{novel_id}/continuity` — save reviewed timeline and character-memory updates.
+- `POST /api/projects/{novel_id}/continuity/check` — check chapter numbering, duplicate titles, gaps, and short chapters (structural QA, not semantic fact-checking).
 - `GET /api/projects/{novel_id}/export/pdf` — export a PDF (requires `MYANMAR_FONT_PATH`; Myanmar shaping must be visually validated).
 - `GET /api/projects/{novel_id}/export/docx` — export DOCX (requires `python-docx`).
 - `GET /api/projects/{novel_id}/export/epub` — export EPUB.
