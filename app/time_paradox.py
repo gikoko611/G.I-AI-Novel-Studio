@@ -94,8 +94,8 @@ def append_chapter_progress(timeline, chapter_no, chapter_title):
     if entry in timeline:
         return timeline
     if marker in timeline:
-        return timeline.rstrip() + "\\n" + entry + "\\n"
-    return timeline.rstrip() + "\\n\\n" + marker + "\\n" + entry + "\\n"
+        return timeline.rstrip() + "\n" + entry + "\n"
+    return timeline.rstrip() + "\n\n" + marker + "\n" + entry + "\n"
 
 
 def record_chapter_progress(novel_id, chapter_no, chapter_title):
