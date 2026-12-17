@@ -13,10 +13,14 @@ from .config import (
 )
 from .db import init_db, connect, now, rowdict, novel_with_chapters
 from .providers import generate_text, ProviderError
+from .time_paradox import project_context_for_novel
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="G.I AI Novel Studio API", version="1.0.0")
+app = FastAPI(title="G.I AI Novel Studio API", version="1.1.0")
+
+from .time_paradox import router as time_paradox_router
+app.include_router(time_paradox_router)
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_credentials=False,
     allow_methods=["*"], allow_headers=["*"]
@@ -71,6 +75,9 @@ def chapter_prompt(novel, chapter_no, previous):
 
 ဝတ္ထုအမည်: {novel['title']}
 Genre: {novel['genre']}
+
+Project Canon (အောက်ပါအချက်အလက်များကို အတည်ပြုထားသော canon အဖြစ်လိုက်နာပါ):
+{project_context or 'Project-specific canon မရှိပါ။'}
 မူလဇာတ်လမ်းစိတ်ကူး: {novel['idea']}
 ရေးရမည့်အခန်း: {chapter_no}
 ရည်မှန်းအခန်းစုစုပေါင်း: {novel.get('target_chapters', 10)}
