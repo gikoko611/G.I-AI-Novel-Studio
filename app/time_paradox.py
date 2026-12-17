@@ -98,6 +98,16 @@ def append_chapter_progress(timeline, chapter_no, chapter_title):
     return timeline.rstrip() + "\n\n" + marker + "\n" + entry + "\n"
 
 
+
+def sync_chapter_progress(timeline, chapters):
+    """Reconcile the timeline's generated progress section with saved chapter rows."""
+    result = timeline
+    for chapter in sorted(chapters, key=lambda item: int(item["chapter_no"])):
+        result = append_chapter_progress(
+            result, chapter["chapter_no"], chapter.get("title", "")
+        )
+    return result
+
 def record_chapter_progress(novel_id, chapter_no, chapter_title):
     """Keep the project timeline in sync; character facts remain human-reviewed."""
     _ensure_context_table()
@@ -248,6 +258,34 @@ def check_project_continuity(novel_id: str):
         "next_chapter": novel["next_chapter"],
         "issues": issues,
         "note": "ဇာတ်ကွက်၊ timeline နှင့် character motivation ဆိုင်ရာ အဓိပ္ပာယ်ပိုင်း continuity ကို လူဖတ်ရှုစစ်ဆေးရန် လိုအပ်သည်။"
+    }
+
+
+
+@router.post("/api/projects/{novel_id}/continuity/sync")
+def sync_project_continuity(novel_id: str):
+    novel = novel_with_chapters(novel_id)
+    if not novel:
+        raise HTTPException(404, "Novel မတွေ့ပါ။")
+    _ensure_context_table()
+    with connect() as con:
+        row = con.execute(
+            "SELECT timeline FROM novel_project_context WHERE novel_id=? AND project_key=?",
+            (novel_id, "time-paradox")
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, "TIME PARADOX project context မတွေ့ပါ။")
+        updated = sync_chapter_progress(row["timeline"], novel["chapters"])
+        if updated != row["timeline"]:
+            con.execute(
+                "UPDATE novel_project_context SET timeline=?,updated_at=? WHERE novel_id=?",
+                (updated, now(), novel_id)
+            )
+    return {
+        "ok": True,
+        "synced_chapters": len(novel["chapters"]),
+        "next_chapter": novel["next_chapter"],
+        "message": "Saved chapter progress reconciled with the Timeline."
     }
 
 
