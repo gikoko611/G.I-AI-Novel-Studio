@@ -25,6 +25,16 @@ jobs:
         run: python -m compileall -q app
       - name: Check frontend JavaScript syntax
         run: node --check frontend/app.js
+      - name: Smoke-test TIME PARADOX chapter seed parser
+        run: |
+          python - <<'PY'
+          from app.time_paradox import _seed_batch_one
+          chapters = _seed_batch_one()
+          assert len(chapters) == 5, f'Expected 5 seed chapters, got {len(chapters)}'
+          assert all(title.strip() and body.strip() for title, body in chapters)
+          assert 'အခန်း ၅' in chapters[-1][0], chapters[-1][0]
+          print('TIME PARADOX seed parser: PASS (5 non-empty chapters)')
+          PY
       - name: Check project canon files
         run: |
           test -s books/time-paradox/STORY_BIBLE.md
