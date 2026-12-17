@@ -69,6 +69,7 @@ def chapter_prompt(novel, chapter_no, previous):
             + (last.get("content") or "")[-3500:]
         )
 
+    project_context = project_context_for_novel(novel.get("id"))
     return f"""
 သင်သည် မြန်မာစာပေကျွမ်းကျင်သော ဝတ္ထုရေးဆရာဖြစ်သည်။
 ဖတ်ရှုသူ စိတ်ဝင်စားစွာ ဆက်ဖတ်လိုသော အရည်အသွေးမြင့် မြန်မာဝတ္ထုကို ရေးပါ။
