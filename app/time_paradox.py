@@ -86,6 +86,36 @@ def _ensure_context_table():
     CONTEXT_TABLE_READY = True
 
 
+
+def append_chapter_progress(timeline, chapter_no, chapter_title):
+    """Append a deterministic completion marker without inventing story canon."""
+    marker = "## AUTO-GENERATED CHAPTER PROGRESS"
+    entry = f"- Chapter {int(chapter_no)}: {str(chapter_title).strip()[:250]} — completed."
+    if entry in timeline:
+        return timeline
+    if marker in timeline:
+        return timeline.rstrip() + "\\n" + entry + "\\n"
+    return timeline.rstrip() + "\\n\\n" + marker + "\\n" + entry + "\\n"
+
+
+def record_chapter_progress(novel_id, chapter_no, chapter_title):
+    """Keep the project timeline in sync; character facts remain human-reviewed."""
+    _ensure_context_table()
+    with connect() as con:
+        row = con.execute(
+            "SELECT timeline FROM novel_project_context WHERE novel_id=? AND project_key=?",
+            (novel_id, "time-paradox")
+        ).fetchone()
+        if not row:
+            return False
+        updated = append_chapter_progress(row["timeline"], chapter_no, chapter_title)
+        if updated != row["timeline"]:
+            con.execute(
+                "UPDATE novel_project_context SET timeline=?,updated_at=? WHERE novel_id=?",
+                (updated, now(), novel_id)
+            )
+    return True
+
 def project_context_for_novel(novel_id):
     if not novel_id:
         return ""
