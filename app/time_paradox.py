@@ -43,6 +43,30 @@ def _read_canon():
     return {key: (PROJECT_DIR / name).read_text(encoding="utf-8") for key, name in names.items()}
 
 
+def _seed_batch_one():
+    batch_path = PROJECT_DIR / "BATCH_001.md"
+    if not batch_path.is_file():
+        raise HTTPException(500, "BATCH_001.md မတွေ့ပါ။")
+    chapters = []
+    current_title = None
+    body = []
+    for line in batch_path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## အခန်း "):
+            if current_title is not None:
+                chapters.append((current_title, "\n".join(body).strip()))
+            current_title = line[3:].strip()
+            body = []
+        elif current_title is not None:
+            if line.startswith("*Batch 001"):
+                break
+            body.append(line)
+    if current_title is not None:
+        chapters.append((current_title, "\n".join(body).strip()))
+    if len(chapters) != 5 or any(not chapter_text for _, chapter_text in chapters):
+        raise HTTPException(500, "BATCH_001.md မှ အခန်း ၅ ခန်းကို မှန်ကန်စွာ parse မလုပ်နိုင်ပါ။")
+    return chapters
+
+
 def _ensure_context_table():
     global CONTEXT_TABLE_READY
     if CONTEXT_TABLE_READY:
@@ -97,6 +121,7 @@ def get_time_paradox_project():
 @router.post("/api/projects/time-paradox/create", status_code=201)
 def create_time_paradox_novel(payload: TimeParadoxCreate):
     canon = _read_canon()
+    seed_chapters = _seed_batch_one()
     _ensure_context_table()
     novel_id = str(uuid.uuid4())
     provider = payload.provider or AI_PROVIDER
@@ -112,7 +137,7 @@ def create_time_paradox_novel(payload: TimeParadoxCreate):
             INSERT INTO novels(
                 id,title,idea,genre,target_chapters,provider,model,status,
                 next_chapter,created_at,updated_at
-            ) VALUES(?,?,?,?,?,?,?,'draft',1,?,?)
+            ) VALUES(?,?,?,?,?,?,?,'ready',6,?,?)
         """, (
             novel_id, payload.title.strip(), idea, "multiverse science fiction",
             120, provider, model, timestamp, timestamp
@@ -127,6 +152,11 @@ def create_time_paradox_novel(payload: TimeParadoxCreate):
             canon["chapter_outline"], canon["timeline"],
             canon["character_memory"], timestamp
         ))
+        for chapter_no, (chapter_title, chapter_content) in enumerate(seed_chapters, 1):
+            con.execute("""
+                INSERT INTO chapters(novel_id,chapter_no,title,content,status,created_at)
+                VALUES(?,?,?,?,'completed',?)
+            """, (novel_id, chapter_no, chapter_title, chapter_content, timestamp))
     return {
         "project_key": "time-paradox",
         "novel": novel_with_chapters(novel_id),
