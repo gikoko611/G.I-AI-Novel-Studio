@@ -19,6 +19,11 @@ PROJECT_DIR = ROOT / "books" / "time-paradox"
 CONTEXT_TABLE_READY = False
 
 
+class ContinuityUpdate(BaseModel):
+    timeline: str = Field(min_length=1, max_length=50000)
+    character_memory: str = Field(min_length=1, max_length=50000)
+
+
 class TimeParadoxCreate(BaseModel):
     title: str = Field(default="TIME PARADOX", min_length=1, max_length=200)
     provider: Literal["openai_compatible", "gemini"] | None = None
@@ -127,6 +132,62 @@ def create_time_paradox_novel(payload: TimeParadoxCreate):
         "novel": novel_with_chapters(novel_id),
         "batch_size": 5,
         "next_action": "/api/novels/" + novel_id + "/generate",
+    }
+
+
+@router.put("/api/projects/{novel_id}/continuity")
+def update_project_continuity(novel_id: str, payload: ContinuityUpdate):
+    novel = novel_with_chapters(novel_id)
+    if not novel:
+        raise HTTPException(404, "Novel မတွေ့ပါ။")
+    _ensure_context_table()
+    with connect() as con:
+        result = con.execute(
+            "UPDATE novel_project_context SET timeline=?,character_memory=?,updated_at=? "
+            "WHERE novel_id=? AND project_key=?",
+            (payload.timeline, payload.character_memory, now(), novel_id, "time-paradox")
+        )
+        if result.rowcount == 0:
+            raise HTTPException(404, "TIME PARADOX project context မတွေ့ပါ။")
+    return {"ok": True, "updated": ["timeline", "character_memory"]}
+
+
+@router.post("/api/projects/{novel_id}/continuity/check")
+def check_project_continuity(novel_id: str):
+    novel = novel_with_chapters(novel_id)
+    if not novel:
+        raise HTTPException(404, "Novel မတွေ့ပါ။")
+    _ensure_context_table()
+    with connect() as con:
+        row = con.execute(
+            "SELECT project_key FROM novel_project_context WHERE novel_id=?", (novel_id,)
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "ဤဝတ္ထုတွင် project canon မရှိပါ။")
+    chapters = novel["chapters"]
+    numbers = [int(ch["chapter_no"]) for ch in chapters]
+    duplicate_numbers = sorted({n for n in numbers if numbers.count(n) > 1})
+    duplicate_titles = sorted({
+        title for title in [str(ch["title"]).strip() for ch in chapters]
+        if title and sum(1 for ch in chapters if str(ch["title"]).strip() == title) > 1
+    })
+    missing_numbers = [n for n in range(1, max(numbers, default=0) + 1) if n not in set(numbers)]
+    short_chapters = [
+        int(ch["chapter_no"]) for ch in chapters
+        if len((ch["content"] or "").strip()) < 1200
+    ]
+    issues = []
+    if duplicate_numbers: issues.append({"type": "duplicate_chapter_numbers", "chapters": duplicate_numbers})
+    if duplicate_titles: issues.append({"type": "duplicate_titles", "titles": duplicate_titles})
+    if missing_numbers: issues.append({"type": "missing_chapters", "chapters": missing_numbers})
+    if short_chapters: issues.append({"type": "short_chapters_review", "chapters": short_chapters})
+    return {
+        "ok": not any(issue["type"] != "short_chapters_review" for issue in issues),
+        "check_type": "structural_only_not_semantic_fact_check",
+        "completed_chapters": len(chapters),
+        "next_chapter": novel["next_chapter"],
+        "issues": issues,
+        "note": "ဇာတ်ကွက်၊ timeline နှင့် character motivation ဆိုင်ရာ အဓိပ္ပာယ်ပိုင်း continuity ကို လူဖတ်ရှုစစ်ဆေးရန် လိုအပ်သည်။"
     }
 
 
