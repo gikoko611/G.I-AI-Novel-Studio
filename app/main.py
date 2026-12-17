@@ -13,7 +13,7 @@ from .config import (
 )
 from .db import init_db, connect, now, rowdict, novel_with_chapters
 from .providers import generate_text, ProviderError
-from .time_paradox import project_context_for_novel
+from .time_paradox import project_context_for_novel, record_chapter_progress
 
 logger = logging.getLogger(__name__)
 
@@ -280,6 +280,8 @@ async def generate_chapters(
                             (chapter_no + 1,
                              "completed" if chapter_no >= novel["target_chapters"] else "ready",
                              now(), novel_id))
+            if is_time_paradox:
+                record_chapter_progress(novel_id, chapter_no, chapter_title)
 
         with connect() as con:
             con.execute("UPDATE requests SET status='completed',updated_at=? WHERE idempotency_key=?",
