@@ -226,6 +226,7 @@ const STORE = "gi-novel-settings-v1";
         <div class="settings-actions">
           <button class="primary-btn" id="saveTpCanon" type="button">Canon သိမ်းမည်</button>
           <button class="secondary-btn" id="checkTpContinuity" type="button">Continuity စစ်မည်</button>
+          <button class="secondary-btn" id="syncTpTimeline" type="button">Timeline ပြန်ညှိမည်</button>
         </div>
         <p id="tpCanonMessage" class="message" role="status"></p>
       </section>` : ""}
@@ -248,6 +249,7 @@ const STORE = "gi-novel-settings-v1";
       loadTimeParadoxCanon(n.id);
       $("saveTpCanon")?.addEventListener("click", () => saveTimeParadoxCanon(n.id));
       $("checkTpContinuity")?.addEventListener("click", () => checkTimeParadoxContinuity(n.id));
+      $("syncTpTimeline")?.addEventListener("click", () => syncTimeParadoxTimeline(n.id));
     }
   }
 
@@ -295,6 +297,22 @@ const STORE = "gi-novel-settings-v1";
       setMessage("tpCanonMessage", `${result.ok ? "Structural check passed" : "Review required"} · ${result.completed_chapters} chapters · Next ${result.next_chapter}${issues ? " · " + issues : ""}${result.check_type === "structural_only_not_semantic_fact_check" ? " · ဇာတ်ကွက်အဓိပ္ပာယ်ပိုင်းကို လူကိုယ်တိုင်စစ်ဆေးရန်လိုသည်။" : ""}`, !result.ok);
     } catch (error) {
       setMessage("tpCanonMessage", "Continuity စစ်မရပါ: " + error.message, true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+
+  async function syncTimeParadoxTimeline(id) {
+    const button = $("syncTpTimeline");
+    if (button) button.disabled = true;
+    try {
+      const result = await api(`/api/projects/${encodeURIComponent(id)}/continuity/sync`, { method: "POST" });
+      await loadTimeParadoxCanon(id);
+      setMessage("tpCanonMessage", `Timeline ပြန်ညှိပြီးပါပြီ · ${result.synced_chapters} chapters · Next ${result.next_chapter}`);
+      toast("Saved chapters နဲ့ Timeline ကို ပြန်ညှိပြီးပါပြီ။");
+    } catch (error) {
+      setMessage("tpCanonMessage", "Timeline ပြန်ညှိမရပါ: " + error.message, true);
     } finally {
       if (button) button.disabled = false;
     }
