@@ -209,6 +209,7 @@ const STORE = "gi-novel-settings-v1";
           <button class="primary-btn" id="generateOne" ${n.status === "generating" || count >= Number(n.target_chapters) ? "disabled" : ""}>✦ နောက်အခန်းရေးမည်</button>
           <button class="secondary-btn" id="resumeNovel" ${count >= Number(n.target_chapters) ? "disabled" : ""}>↻ ဆက်ရေးမည်</button>
           <button class="secondary-btn" id="exportPdf" ${count ? "" : "disabled"}>PDF ထုတ်ရန် ↓</button>
+          ${n.genre === "multiverse science fiction" ? "<button class=\"secondary-btn\" id=\"exportDocx\" " + (count ? "" : "disabled") + ">DOCX ↓</button><button class=\"secondary-btn\" id=\"exportEpub\" " + (count ? "" : "disabled") + ">EPUB ↓</button>" : ""}
           <button class="secondary-btn" id="deleteNovel">ဖျက်ရန်</button>
         </div>
         <p id="editorMessage" class="message" role="status">${esc(n.last_error || "")}</p>
@@ -225,6 +226,8 @@ const STORE = "gi-novel-settings-v1";
     $("generateOne")?.addEventListener("click", () => generateChapter(false));
     $("resumeNovel")?.addEventListener("click", () => generateChapter(true));
     $("exportPdf")?.addEventListener("click", () => downloadPdf(n.id));
+    $("exportDocx")?.addEventListener("click", () => downloadProjectExport(n.id, "docx"));
+    $("exportEpub")?.addEventListener("click", () => downloadProjectExport(n.id, "epub"));
     $("deleteNovel")?.addEventListener("click", () => deleteNovel(n.id));
   }
 
@@ -251,7 +254,7 @@ const STORE = "gi-novel-settings-v1";
     if (button) button.disabled = true;
     setMessage(messageId, "AI က အခန်းရေးနေပါတယ်။ ခဏစောင့်ပါ…");
     try {
-      const payload = { chapters: 1 };
+      const payload = { chapters: n.genre === "multiverse science fiction" ? 5 : 1 };
       const path = `/api/novels/${encodeURIComponent(n.id)}/${resume ? "resume" : "generate"}`;
       const result = await api(path, {
         method: "POST",
@@ -276,8 +279,40 @@ const STORE = "gi-novel-settings-v1";
   }
 
   function downloadPdf(id) {
-    const url = `/api/novels/${encodeURIComponent(id)}/export/pdf`;
-    window.open(url, "_blank", "noopener");
+    const novel = novels.find(item => item.id === id) || currentNovel;
+    const isTimeParadox = novel?.genre === "multiverse science fiction";
+    const path = isTimeParadox ? `/api/projects/${encodeURIComponent(id)}/export/pdf` : `/api/novels/${encodeURIComponent(id)}/export/pdf`;
+    window.open(new URL(path, API_BASE), "_blank", "noopener");
+  }
+
+  function downloadProjectExport(id, format) {
+    window.open(new URL(`/api/projects/${encodeURIComponent(id)}/export/${format}`, API_BASE), "_blank", "noopener");
+  }
+
+  async function createTimeParadox() {
+    const settings = getSettings();
+    if (!settings.model || (settings.provider === "gemini" ? !settings.geminiKey : !settings.apiKey)) {
+      showPage("settings");
+      setMessage("settingsMessage", "TIME PARADOX မဖန်တီးခင် AI Provider၊ Model နဲ့ API Key ကို သတ်မှတ်ပါ။", true);
+      return;
+    }
+    const button = $("createTimeParadox");
+    button.disabled = true;
+    setMessage("timeParadoxMessage", "TIME PARADOX Project ကို ဖန်တီးနေသည်…");
+    try {
+      const created = await api("/api/projects/time-paradox/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "TIME PARADOX", provider: settings.provider, model: settings.model })
+      });
+      await loadNovels();
+      toast("TIME PARADOX ကို သီးခြား Book Project အဖြစ် ဖန်တီးပြီးပါပြီ။");
+      await openNovel(created.novel.id);
+    } catch (error) {
+      setMessage("timeParadoxMessage", error.message, true);
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function deleteNovel(id) {
@@ -337,6 +372,8 @@ const STORE = "gi-novel-settings-v1";
   });
 
   $("settingsShortcut").addEventListener("click", () => showPage("settings"));
+  $("createTimeParadox").addEventListener("click", createTimeParadox);
+
   $("startWriting").addEventListener("click", () => {
     $("novelTitle").focus();
     $("createForm").scrollIntoView({ behavior: "smooth", block: "start" });
