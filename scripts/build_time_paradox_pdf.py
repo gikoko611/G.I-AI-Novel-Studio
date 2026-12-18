@@ -18,11 +18,11 @@ for n in range(1, 51):
         continue
     raw = p.read_text(encoding="utf-8")
     # Keep chapter content, remove per-batch repository metadata and continuity appendix.
-    raw = re.sub(r"(?ms)^## CONTINUITY NOTES\\s*.*$", "", raw)
-    raw = re.sub(r"(?m)^# TIME PARADOX\\s*$", "", raw)
-    raw = re.sub(r"(?m)^## (?:BATCH \\d+.*)$", "", raw)
+    raw = re.sub(r"(?ms)^## CONTINUITY NOTES\s*.*$", "", raw)
+    raw = re.sub(r"(?m)^# TIME PARADOX\s*$", "", raw)
+    raw = re.sub(r"(?m)^## (?:BATCH \d+.*)$", "", raw)
     raw = re.sub(r"(?m)^### (?:မူကြမ်း.*|.*Continuity.*)$", "", raw)
-    raw = re.sub(r"(?m)^\\*မူကြမ်း.*\\*$", "", raw)
+    raw = re.sub(r"(?m)^\*မူကြမ်း.*\*$", "", raw)
     raw = raw.strip()
     if raw:
         parts.append(f'<section class="batch batch-{n:03d}">{markdown.markdown(raw, extensions=["extra", "sane_lists"])}</section>')
@@ -30,7 +30,7 @@ if missing:
     raise SystemExit("Missing batch files: " + ", ".join(missing))
 if len(parts) != 50:
     raise SystemExit(f"Expected 50 batches, found {len(parts)}")
-body = "\\n".join(parts)
+body = "\n".join(parts)
 html = f"""<!doctype html><html lang="my"><head><meta charset="utf-8">
 <style>
 @font-face {{ font-family: NotoMyanmar; src: local("Noto Sans Myanmar"), local("NotoSansMyanmar-Regular"); }}
@@ -64,5 +64,5 @@ if pages < 1:
 print(f"PDF={out}")
 print(f"PAGES={pages}")
 print(f"BATCHES={len(parts)}")
-print(f"CHAPTER_HEADINGS={sum(len(re.findall(r'<h[12][^>]*>.*?အခန်း\\s*\\d+', x, re.S)) for x in parts)}")
+print(f"CHAPTER_HEADINGS={sum(len(re.findall(r'<h[12][^>]*>.*?အခန်း\s*\d+', x, re.S)) for x in parts)}")
 print(f"BYTES={out.stat().st_size}")
