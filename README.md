@@ -110,3 +110,19 @@ Use a persistent disk/storage for `data/` on the hosting platform. If the host's
 - `DELETE /api/novels/{id}`
 
 Use `/docs` to test interactively.
+
+
+## TIME PARADOX project API
+
+The dedicated multiverse novel preset lives in `books/time-paradox/` and is isolated from other books.
+
+- `GET /api/projects/time-paradox` — inspect the project preset and canon files.
+- `POST /api/projects/time-paradox/create` — create a separate 120-chapter novel record with the canon attached.
+- `GET /api/projects/{novel_id}/continuity` — retrieve the project's timeline and character-memory ledger.
+- `PUT /api/projects/{novel_id}/continuity` — save reviewed timeline and character-memory updates.
+- `POST /api/projects/{novel_id}/continuity/check` — check chapter numbering, duplicate titles, gaps, and short chapters (structural QA, not semantic fact-checking).
+- `GET /api/projects/{novel_id}/export/pdf` — export a PDF (requires `MYANMAR_FONT_PATH`; Myanmar shaping must be visually validated).
+- `GET /api/projects/{novel_id}/export/docx` — export DOCX (requires `python-docx`).
+- `GET /api/projects/{novel_id}/export/epub` — export EPUB.
+
+TIME PARADOX generation requests are capped at five chapters per request. Other novels retain the configured `MAX_CHAPTERS_PER_REQUEST` limit. The project preset uses its Story Bible, 120-chapter outline, timeline/paradox ledger, and character-memory file in each generation prompt. This preset is opt-in: creating it makes a new novel row and does not edit or delete existing novels.

@@ -13,10 +13,14 @@ from .config import (
 )
 from .db import init_db, connect, now, rowdict, novel_with_chapters
 from .providers import generate_text, ProviderError
+from .time_paradox import project_context_for_novel, record_chapter_progress
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="G.I AI Novel Studio API", version="1.0.0")
+app = FastAPI(title="G.I AI Novel Studio API", version="1.1.0")
+
+from .time_paradox import router as time_paradox_router
+app.include_router(time_paradox_router)
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_credentials=False,
     allow_methods=["*"], allow_headers=["*"]
@@ -65,12 +69,16 @@ def chapter_prompt(novel, chapter_no, previous):
             + (last.get("content") or "")[-3500:]
         )
 
+    project_context = project_context_for_novel(novel.get("id"))
     return f"""
 သင်သည် မြန်မာစာပေကျွမ်းကျင်သော ဝတ္ထုရေးဆရာဖြစ်သည်။
 ဖတ်ရှုသူ စိတ်ဝင်စားစွာ ဆက်ဖတ်လိုသော အရည်အသွေးမြင့် မြန်မာဝတ္ထုကို ရေးပါ။
 
 ဝတ္ထုအမည်: {novel['title']}
 Genre: {novel['genre']}
+
+Project Canon (အောက်ပါအချက်အလက်များကို အတည်ပြုထားသော canon အဖြစ်လိုက်နာပါ):
+{project_context or 'Project-specific canon မရှိပါ။'}
 မူလဇာတ်လမ်းစိတ်ကူး: {novel['idea']}
 ရေးရမည့်အခန်း: {chapter_no}
 ရည်မှန်းအခန်းစုစုပေါင်း: {novel.get('target_chapters', 10)}
@@ -184,7 +192,8 @@ async def generate_chapters(
     ai_base_url: Optional[str] = Header(default=None, alias="X-AI-Base-URL"),
 ):
     # One request generates sequentially; default is one chapter to limit spend.
-    requested = min(payload.chapters, MAX_CHAPTERS_PER_REQUEST)
+    is_time_paradox = bool(project_context_for_novel(novel_id))
+    requested = min(payload.chapters, 5 if is_time_paradox else MAX_CHAPTERS_PER_REQUEST)
     novel = novel_with_chapters(novel_id)
     if not novel:
         raise HTTPException(404, "Novel မတွေ့ပါ။")
@@ -271,6 +280,8 @@ async def generate_chapters(
                             (chapter_no + 1,
                              "completed" if chapter_no >= novel["target_chapters"] else "ready",
                              now(), novel_id))
+            if is_time_paradox:
+                record_chapter_progress(novel_id, chapter_no, chapter_title)
 
         with connect() as con:
             con.execute("UPDATE requests SET status='completed',updated_at=? WHERE idempotency_key=?",

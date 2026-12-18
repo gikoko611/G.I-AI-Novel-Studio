@@ -209,10 +209,27 @@ const STORE = "gi-novel-settings-v1";
           <button class="primary-btn" id="generateOne" ${n.status === "generating" || count >= Number(n.target_chapters) ? "disabled" : ""}>✦ နောက်အခန်းရေးမည်</button>
           <button class="secondary-btn" id="resumeNovel" ${count >= Number(n.target_chapters) ? "disabled" : ""}>↻ ဆက်ရေးမည်</button>
           <button class="secondary-btn" id="exportPdf" ${count ? "" : "disabled"}>PDF ထုတ်ရန် ↓</button>
+          ${n.genre === "multiverse science fiction" ? "<button class=\"secondary-btn\" id=\"exportDocx\" " + (count ? "" : "disabled") + ">DOCX ↓</button><button class=\"secondary-btn\" id=\"exportEpub\" " + (count ? "" : "disabled") + ">EPUB ↓</button>" : ""}
           <button class="secondary-btn" id="deleteNovel">ဖျက်ရန်</button>
         </div>
         <p id="editorMessage" class="message" role="status">${esc(n.last_error || "")}</p>
       </section>
+      ${n.genre === "multiverse science fiction" ? `
+      <section class="panel form-panel" style="margin:22px 0;border-color:#8b713c">
+        <span class="eyebrow">CANON CONTROL · TIME PARADOX</span>
+        <h2>Timeline & Character Memory</h2>
+        <p class="muted small">ခေတ်ကာလ၊ Reality ID၊ Paradox Ledger နှင့် ဇာတ်ကောင်မှတ်ဉာဏ်ကို ပြင်ဆင်သိမ်းဆည်းပါ။ နောက်အခန်းရေးရာတွင် ဤ Canon ကို အသုံးပြုမည်။</p>
+        <label for="tpTimeline">Timeline / Paradox Ledger</label>
+        <textarea id="tpTimeline" rows="9" placeholder="Timeline ကို ဖတ်ရှုနေသည်…"></textarea>
+        <label for="tpCharacterMemory">Character Memory</label>
+        <textarea id="tpCharacterMemory" rows="7" placeholder="Character Memory ကို ဖတ်ရှုနေသည်…"></textarea>
+        <div class="settings-actions">
+          <button class="primary-btn" id="saveTpCanon" type="button">Canon သိမ်းမည်</button>
+          <button class="secondary-btn" id="checkTpContinuity" type="button">Continuity စစ်မည်</button>
+          <button class="secondary-btn" id="syncTpTimeline" type="button">Timeline ပြန်ညှိမည်</button>
+        </div>
+        <p id="tpCanonMessage" class="message" role="status"></p>
+      </section>` : ""}
       <section class="section-heading"><div><span class="eyebrow">MANUSCRIPT</span><h2>ဝတ္ထုအခန်းများ (${count})</h2></div></section>
       <div class="chapter-list">
         ${chapters.length ? chapters.map((ch, i) => `
@@ -225,7 +242,80 @@ const STORE = "gi-novel-settings-v1";
     $("generateOne")?.addEventListener("click", () => generateChapter(false));
     $("resumeNovel")?.addEventListener("click", () => generateChapter(true));
     $("exportPdf")?.addEventListener("click", () => downloadPdf(n.id));
+    $("exportDocx")?.addEventListener("click", () => downloadProjectExport(n.id, "docx"));
+    $("exportEpub")?.addEventListener("click", () => downloadProjectExport(n.id, "epub"));
     $("deleteNovel")?.addEventListener("click", () => deleteNovel(n.id));
+    if (n.genre === "multiverse science fiction") {
+      loadTimeParadoxCanon(n.id);
+      $("saveTpCanon")?.addEventListener("click", () => saveTimeParadoxCanon(n.id));
+      $("checkTpContinuity")?.addEventListener("click", () => checkTimeParadoxContinuity(n.id));
+      $("syncTpTimeline")?.addEventListener("click", () => syncTimeParadoxTimeline(n.id));
+    }
+  }
+
+  async function loadTimeParadoxCanon(id) {
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(id)}/continuity`);
+      if ($("tpTimeline")) $("tpTimeline").value = data.timeline || "";
+      if ($("tpCharacterMemory")) $("tpCharacterMemory").value = data.character_memory || "";
+      setMessage("tpCanonMessage", `Canon loaded · ${data.completed_chapters} chapters · Next: ${data.next_chapter}`);
+    } catch (error) {
+      setMessage("tpCanonMessage", "Canon ဖတ်မရပါ: " + error.message, true);
+    }
+  }
+
+  async function saveTimeParadoxCanon(id) {
+    const timeline = $("tpTimeline")?.value || "";
+    const character_memory = $("tpCharacterMemory")?.value || "";
+    if (!timeline.trim() || !character_memory.trim()) {
+      setMessage("tpCanonMessage", "Timeline နဲ့ Character Memory နှစ်ခုလုံး လိုအပ်ပါတယ်။", true);
+      return;
+    }
+    const button = $("saveTpCanon");
+    if (button) button.disabled = true;
+    try {
+      await api(`/api/projects/${encodeURIComponent(id)}/continuity`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timeline, character_memory })
+      });
+      setMessage("tpCanonMessage", "Timeline နဲ့ Character Memory သိမ်းဆည်းပြီးပါပြီ။");
+      toast("TIME PARADOX Canon သိမ်းပြီးပါပြီ။");
+    } catch (error) {
+      setMessage("tpCanonMessage", "သိမ်းမရပါ: " + error.message, true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function checkTimeParadoxContinuity(id) {
+    const button = $("checkTpContinuity");
+    if (button) button.disabled = true;
+    try {
+      const result = await api(`/api/projects/${encodeURIComponent(id)}/continuity/check`, { method: "POST" });
+      const issues = (result.issues || []).map(issue => `${issue.type}: ${(issue.chapters || issue.titles || []).join(", ")}`).join(" · ");
+      setMessage("tpCanonMessage", `${result.ok ? "Structural check passed" : "Review required"} · ${result.completed_chapters} chapters · Next ${result.next_chapter}${issues ? " · " + issues : ""}${result.check_type === "structural_only_not_semantic_fact_check" ? " · ဇာတ်ကွက်အဓိပ္ပာယ်ပိုင်းကို လူကိုယ်တိုင်စစ်ဆေးရန်လိုသည်။" : ""}`, !result.ok);
+    } catch (error) {
+      setMessage("tpCanonMessage", "Continuity စစ်မရပါ: " + error.message, true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+
+  async function syncTimeParadoxTimeline(id) {
+    const button = $("syncTpTimeline");
+    if (button) button.disabled = true;
+    try {
+      const result = await api(`/api/projects/${encodeURIComponent(id)}/continuity/sync`, { method: "POST" });
+      await loadTimeParadoxCanon(id);
+      setMessage("tpCanonMessage", `Timeline ပြန်ညှိပြီးပါပြီ · ${result.synced_chapters} chapters · Next ${result.next_chapter}`);
+      toast("Saved chapters နဲ့ Timeline ကို ပြန်ညှိပြီးပါပြီ။");
+    } catch (error) {
+      setMessage("tpCanonMessage", "Timeline ပြန်ညှိမရပါ: " + error.message, true);
+    } finally {
+      if (button) button.disabled = false;
+    }
   }
 
   async function generateChapter(resume) {
@@ -251,7 +341,7 @@ const STORE = "gi-novel-settings-v1";
     if (button) button.disabled = true;
     setMessage(messageId, "AI က အခန်းရေးနေပါတယ်။ ခဏစောင့်ပါ…");
     try {
-      const payload = { chapters: 1 };
+      const payload = { chapters: n.genre === "multiverse science fiction" ? 5 : 1 };
       const path = `/api/novels/${encodeURIComponent(n.id)}/${resume ? "resume" : "generate"}`;
       const result = await api(path, {
         method: "POST",
@@ -276,8 +366,40 @@ const STORE = "gi-novel-settings-v1";
   }
 
   function downloadPdf(id) {
-    const url = `/api/novels/${encodeURIComponent(id)}/export/pdf`;
-    window.open(url, "_blank", "noopener");
+    const novel = novels.find(item => item.id === id) || currentNovel;
+    const isTimeParadox = novel?.genre === "multiverse science fiction";
+    const path = isTimeParadox ? `/api/projects/${encodeURIComponent(id)}/export/pdf` : `/api/novels/${encodeURIComponent(id)}/export/pdf`;
+    window.open(new URL(path, API_BASE), "_blank", "noopener");
+  }
+
+  function downloadProjectExport(id, format) {
+    window.open(new URL(`/api/projects/${encodeURIComponent(id)}/export/${format}`, API_BASE), "_blank", "noopener");
+  }
+
+  async function createTimeParadox() {
+    const settings = getSettings();
+    if (!settings.model || (settings.provider === "gemini" ? !settings.geminiKey : !settings.apiKey)) {
+      showPage("settings");
+      setMessage("settingsMessage", "TIME PARADOX မဖန်တီးခင် AI Provider၊ Model နဲ့ API Key ကို သတ်မှတ်ပါ။", true);
+      return;
+    }
+    const button = $("createTimeParadox");
+    button.disabled = true;
+    setMessage("timeParadoxMessage", "TIME PARADOX Project ကို ဖန်တီးနေသည်…");
+    try {
+      const created = await api("/api/projects/time-paradox/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "TIME PARADOX", provider: settings.provider, model: settings.model })
+      });
+      await loadNovels();
+      toast("TIME PARADOX ကို သီးခြား Book Project အဖြစ် ဖန်တီးပြီးပါပြီ။");
+      await openNovel(created.novel.id);
+    } catch (error) {
+      setMessage("timeParadoxMessage", error.message, true);
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function deleteNovel(id) {
@@ -337,6 +459,8 @@ const STORE = "gi-novel-settings-v1";
   });
 
   $("settingsShortcut").addEventListener("click", () => showPage("settings"));
+  $("createTimeParadox").addEventListener("click", createTimeParadox);
+
   $("startWriting").addEventListener("click", () => {
     $("novelTitle").focus();
     $("createForm").scrollIntoView({ behavior: "smooth", block: "start" });

@@ -1,0 +1,46 @@
+name: TIME PARADOX backend validation
+
+on:
+  push:
+    branches:
+      - novel/time-paradox
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile Python modules
+        run: python -m compileall -q app
+      - name: Check frontend JavaScript syntax
+        run: node --check frontend/app.js
+      - name: Run TIME PARADOX unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Smoke-test TIME PARADOX chapter seed parser
+        run: |
+          python - <<'PY'
+          from app.time_paradox import _seed_batch_one
+          chapters = _seed_batch_one()
+          assert len(chapters) == 5, f'Expected 5 seed chapters, got {len(chapters)}'
+          assert all(title.strip() and body.strip() for title, body in chapters)
+          assert 'အခန်း ၅' in chapters[-1][0], chapters[-1][0]
+          print('TIME PARADOX seed parser: PASS (5 non-empty chapters)')
+          PY
+      - name: Check project canon files
+        run: |
+          test -s books/time-paradox/STORY_BIBLE.md
+          test -s books/time-paradox/CHAPTER_OUTLINE.md
+          test -s books/time-paradox/TIMELINE_PARADOX_LEDGER.md
+          test -s books/time-paradox/CHARACTER_MEMORY.md
+          test -s books/time-paradox/BATCH_001.md
