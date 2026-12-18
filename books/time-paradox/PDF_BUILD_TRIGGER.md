@@ -1,0 +1,1 @@
+PDF rebuild trigger. The canonical PDF builder is scripts/build_time_paradox_pdf.py; this marker is not part of the novel text.
